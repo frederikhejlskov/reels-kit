@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v30 -->'
+MARKER='<!-- reels-kit instructions v31 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -89,6 +89,9 @@ rife_test='test -x "$1/.tools/rife/rife-ncnn-vulkan" && test -f "$1/.tools/rife/
 esrgan_test='test -x "$1/.tools/realesrgan/realesrgan-ncnn-vulkan" && test -f "$1/.tools/realesrgan/models/realesrgan-x4plus.bin" && test -f "$1/.tools/realesrgan/models/realesrgan-x4plus.param" && { out="$("$2" realesrgan-ncnn-vulkan -h 2>&1)"; printf "%s\n" "$out" | grep -qi usage || { printf "%s\n" "$out"; false; }; }'
 demucs_test='test -x "$1/.tools/venv/bin/demucs" && "$2" demucs --help && { test "$3" = packages || { p="$1/.tools/models/hub/models--adefossez--HTDemucs/blobs/$6" && y="$1/.tools/models/hub/models--adefossez--HTDemucs/snapshots/$8/htdemucs.yaml" && test -f "$p" && test "$(shasum -a 256 "$p" | cut -d " " -f 1)" = "$6" && test -f "$y" && test "$(shasum -a 256 "$y" | cut -d " " -f 1)" = "$7" && "$2" env HF_HUB_OFFLINE=1 python -c "from huggingface_hub import hf_hub_download as d; [d(\"adefossez/HTDemucs\", f) for f in (\"htdemucs.yaml\",\"955717e8.safetensors\")]"; }; }'
 librosa_test='test -x "$1/.tools/venv/bin/python" && "$2" python -c "import librosa"'
+# The grading tool builds a small Swift program on first use and needs the
+# Python tools: its check makes one colour table from a test picture.
+grade_test='test -x "$1/.tools/venv/bin/python" && "$2" python "$1/tools/grade/auto-grade.py" --check'
 video_ok() {
   local output
   if output="$(fresh "$1" _ "$REELS" "$2" "${3:-full}" "$AUTO_SHA" "$REMBG_SHA" "$DEMUCS_SHA" "$DEMUCS_YAML_SHA" "$DEMUCS_REV" 2>&1)"; then return 0; fi
@@ -210,6 +213,9 @@ check() {
     video_line "Real-ESRGAN" "$esrgan_test"
     video_line "Demucs" "$demucs_test"
     video_line "librosa" "$librosa_test"
+    # LATER, never MISS: a kit without it still makes reels, ungraded.
+    if video_ok "$grade_test" "$REELS/.tools/run" >/dev/null; then echo "OK    Grading tool"
+    else echo "LATER Grading tool: it could not be built; run setup.sh to try again"; fi
   fi
   if palmier_fits; then
     local app; app="$(palmier_app)"
@@ -899,6 +905,9 @@ publish_video_tools() {
   rm -rf "$TOOLS/cache"
 }
 publish_video_tools || exit 1
+# Never stops setup: without it clips stay as filmed until a later run.
+video_ok "$grade_test" "$TOOLS/run" >/dev/null ||
+  echo "The grading tool could not be built. Reels stay ungraded until it works: run setup again."
 
 # Palmier Pro: the editor with a live preview. Its own installer file is
 # downloaded, checked against the pinned hash and Palmier's signature, then

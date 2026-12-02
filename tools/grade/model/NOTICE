@@ -1,0 +1,7 @@
+classifier.pth and LUTs.pth are the trained sRGB model from
+Image-Adaptive-3DLUT by Hui Zeng and others (Learning Image-adaptive
+3D Lookup Tables for High Performance Photo Enhancement in Real-time,
+TPAMI 2020), https://github.com/HuiZeng/Image-Adaptive-3DLUT, commit
+b491f6df64a588864739a157db271e5c848e1805, unchanged. Apache License
+2.0: see LICENSE in this folder. The small network that reads them in
+auto-grade.py follows that project's models_x.py.

@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v30 -->
+<!-- reels-kit instructions v31 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -197,6 +197,20 @@ it?" When the creator asks for an effect, use it. An "always" for an effect
 saved in `design.md` counts as yes. A saved "never" means do not offer it
 again unless they ask. For rembg, Real-ESRGAN and RIFE on shots of the
 creator, say in the offer that face or hair detail can change.
+
+Shake is measured, never judged by eye. For each part of a clip the reel
+uses, run `.tools/run python tools/shake.py <clip> <start> <end>`
+(seconds), on the clip or its standard-colour copy. It answers steady, a
+little shaky or quite shaky:
+- steady: say nothing;
+- a little shaky: offer to steady it, like any other effect;
+- quite shaky: ask the creator by clip name and wait for the answer
+  before the edit, also when no plan is shown.
+
+A saved "always" or "never" for steadying answers both. When
+`bash setup.sh --check` shows `LATER vid.stab`, do the vid.stab step
+below first; while it stays `LATER`, do not measure or ask. When the tool
+stops for another reason, say in one line that shake was not checked.
 
 - vid.stab steadies shaky clips. When `bash setup.sh --check` shows
   `LATER vid.stab`, run `bash setup.sh` once first; if it still shows
@@ -867,8 +881,8 @@ separate projects.
    spoken lines kept and cut (from the clip transcripts); then b-roll or photo
    per line or card, on-screen text, captions and length. Include offered
    effects:
-   - Look at two frames 0.2 seconds apart, or use the creator's handheld note.
-     For shaky handheld clips, offer vid.stab.
+   - Measure shake with `tools/shake.py`, as under "Video tools". Ask
+     about quite shaky clips, offer vid.stab for a little shaky ones.
    - Compare one extracted frame per clip. For different cameras or light,
      offer color-matcher.
    - For talking with music or noise under it, offer Demucs.
@@ -880,7 +894,10 @@ separate projects.
      offer Real-ESRGAN.
 
    Wait for the creator's yes. Change the plan, not a render, when changes
-   are requested. On the yes,
+   are requested. A creator who asks for the finished reel with no plan
+   shown has said yes to the plan, never to an effect: ask about a quite
+   shaky clip first all the same, and give the other offers in one list
+   with the finished reel. On the yes,
    add a reel that is not in `ideas.md` yet with status filmed.
 3. Apply only the yeses on copies in `reels/<reel>/work/` before the
    edit, using the Video tools commands. Then the one editor named
@@ -890,11 +907,9 @@ separate projects.
    following "Editing in Palmier Pro" and `design.md`. Where Palmier Pro
    is not installed, edit with
    `/hyperframes:hyperframes`, following its workflow, `design.md`
-   and the project rules below. A grade there follows the same rules
-   as step 6 of "Editing in Palmier Pro": dusk and night stay dusk and
-   night. Check it with `.tools/run python tools/grade-check.py` on
-   one frame of each clip, saved from the project once without the
-   grade and once with it, so both have the same crop and text. A
+   and the project rules below. A grade there comes from the same
+   grading tool as step 6 of "Editing in Palmier Pro", never from
+   values chosen by eye: see "A grade without Palmier Pro" below. A
    finished reel has the hook in the first two seconds and the creator's look;
    with talking, also pauses cut and burned-in captions. A cinematic
    reel's hook is its opening shot.
@@ -949,10 +964,11 @@ differ:
 
 - `.tools/palmier-skills/skills/ugc-editing/SKILL.md` before cutting and
   laying out talking and b-roll footage.
-- `.tools/palmier-skills/skills/color-grading/SKILL.md` before any grade.
-  Its ranges and directions for `temperature` and `tint` are out of
-  date: use the ones `schema apply_color` prints. Step 6 below decides
-  what a grade may change, not that guide.
+- `.tools/palmier-skills/skills/color-grading/SKILL.md` before a
+  colour change the creator names. Its ranges and directions for
+  `temperature` and `tint` are out of date: use the ones
+  `schema apply_color` prints. Step 6 below decides how a clip is
+  graded and what may change, not that guide.
 - `.tools/palmier-skills/skills/caption-templates/SKILL.md` before
   styling captions.
 - `multi-cam-editing` for one moment filmed by several cameras, and
@@ -999,53 +1015,65 @@ One reel, after the edit plan has its yes:
 5. Text. `add_texts` for the hook and cards. Palmier uses the fonts
    installed on this Mac: when the font in `design.md` is missing, say
    so and use the closest installed one.
-6. Grade from what the camera saw, by measuring. A clip as Palmier
-   shows it before any grade is the picture the creator saw on their
-   phone. A grade is a small correction to that, never a new picture.
-   - Before the first `apply_color`, run `inspect_color` on every clip
-     with the image path `reels/<reel>/work/grade/<clipId>-before`.
-     `luma.mean` under 0.25 means a dusk or night clip. So does a
-     frame that shows sunset, dusk or night, whatever it measures.
+6. Grade with the kit's grading tool, never by eye. It makes each
+   clip's grade from the clip's own picture (Apple's auto enhance,
+   mixed on daylight with a model trained on photos graded by
+   experts) and saves it as a colour table Palmier loads. No value
+   in it is chosen by you.
+   - Before any grade, run `inspect_color` on every clip with the
+     image path `reels/<reel>/work/grade/<clipId>-before`. For a clip
+     that runs over ten seconds on the timeline, save two more frames
+     the same way with `atFrame` near its start and near its end, as
+     `<clipId>-before2` and `<clipId>-before3`.
    - The before frame shows the clip with no grade. A clip that
      already has one (`color` in `get_timeline`: a copied timeline, an
      earlier session) needs its frame taken without it: save its
      `color`, clear it with `reset`, run `inspect_color`, then put the
      saved `color` back.
+   - Make the table, with every before frame of the clip:
+     `.tools/run python tools/grade/auto-grade.py <table> <frames>`.
+     `<table>` is `reels/<reel>/work/grade/<clipId>.cube`. Clips of
+     one scene (same place, same light, filmed minutes apart) share
+     one table, made from one before frame of each, so cuts do not
+     jump: name it after the scene's first clip and load it on each
+     of them. Never share a table across another time of day.
+   - The first line it prints names the clip daylight, or dusk or
+     night. When it says daylight for frames that show sunset, dusk
+     or night, run it again with the word `dusk` after the frames.
+   - Load the table: `apply_color` with `reset` true and `lut` holding
+     the table's full `path`. Then run `inspect_color` with the image
+     path `reels/<reel>/work/grade/<clipId>-start` and look at the
+     before and start frames side by side.
+   - That is the grade. Add no value of your own to it, whatever the
+     frames look like to you. When a clip looks wrong, show the
+     creator both frames and ask.
+   - The look in `design.md` and the creator's own words change a
+     grade in two ways only. Weaker: `apply_color` again with `lut`
+     holding the same `path` and a `strength` under 1 (0.6 for "a
+     bit much", 0.3 for "barely there"), without `reset`. A change
+     they name
+     (warmer, brighter, less green): one small step on the matching
+     `apply_color` control, passed alone and without `reset`.
    - Dusk and night stay dusk and night. A look in `design.md` such as
-     bright or sunny is for daylight clips. On a dusk or night clip use
-     at most 0.3 of `exposure`, no lift from `shadows`, `whites` or
-     `midsGamma`, and no `vibrance` or `hueCurves` boost on a colour
-     the sky holds.
-   - Correct a colour cast only when something that should be grey (a
-     road, a cloud, a white wall) looks coloured in the before frame
-     and `zones` shows the same tilt. Otherwise keep `balance.warmCool`
-     and `balance.greenMagenta` within 0.05 of the clip's own reading
-     before the grade. A sunset is warm: that is no cast. The balance
-     of the whole frame hides a sky that turned pink beside a road
-     that stayed white, so never judge by it alone.
-   - For warmth or pop on a daylight clip, lift chosen colours with
-     `hueCurves`, never a big temperature or brightness change on the
-     whole clip.
-   - Match clips of one scene to each other with `reference`, so cuts
-     do not jump. The reference is the clip of that scene whose grade
-     changed it least. Never match a clip to another time of day, and
-     never to a clip that fails the check below.
-   - After each `apply_color`, run `inspect_color` again with the
-     image path `reels/<reel>/work/grade/<clipId>-after`, then check
-     the two saved frames:
-     `.tools/run python tools/grade-check.py <before> <after>`.
+     bright or sunny is for daylight clips: on a dusk or night clip
+     never lift `exposure`, `shadows`, `whites` or `midsGamma` for it.
+   - After each change on top of the table, run `inspect_color` with
+     the image path `reels/<reel>/work/grade/<clipId>-after`, then
+     check it against the start frame:
+     `.tools/run python tools/grade-check.py <start> <after>`.
      Both must be the same frame of the clip: leave `atFrame` out both
-     times, or pass the same one. With `reference`, the first saved
-     file is the clip. The first line it prints names the clip
-     daylight, or dusk or night. When it says daylight for a clip that
-     is dusk or night, add the word `dusk` after the two files.
-     It reads the top, middle and bottom of the frame apart. Every
-     `TOO FAR` line is a fault in the grade: pull that change back and
-     check again until it prints `OK`. A line may stay only for a
-     change the creator asked for in plain words: tell them which.
-     Look at the two frames side by side as well.
+     times. Add the word `dusk` after the two files for a clip the
+     grading tool called dusk or night. It reads the top, middle and
+     bottom of the frame apart. Every `TOO FAR` line is a fault in
+     the change: pull it back and check again until it prints `OK`. A
+     line may stay only for a change the creator asked for in plain
+     words: tell them which.
+   - When the grading tool stops with a message, run `bash setup.sh`
+     once and try again. If it still stops, leave the clips as filmed
+     and tell the creator the grade is missing. Never grade by eye
+     in its place.
 
-   That is the balance and match. A cinematic reel's film look goes
+   That is the grade of every clip. A cinematic reel's film look goes
    on every clip afterwards, as "Colour" in
    `tools/cinematic/cinematic.md` says.
 7. Sound. Set levels with `set_clip_properties`. Offer `denoise_audio`
@@ -1117,10 +1145,11 @@ set it up.
   from an organization they post for that `profile.md` says they may use.
 - Install nothing apart from this folder's `setup.sh`, and a brand font on
   their yes, as in "Brand guidelines" in "Every session".
-- A grade stays close to what the camera filmed: step 6 of "Editing in
-  Palmier Pro" and its `tools/grade-check.py` set how far. When the
-  creator asks for a stronger look, give it on that reel and say which
-  lines of the check it crosses.
+- A grade comes from the kit's grading tool, never from values chosen
+  by eye: step 6 of "Editing in Palmier Pro". The creator's words make
+  it weaker or add a change they name, and `tools/grade-check.py`
+  sets how far such a change goes. When the creator asks for more,
+  give it on that reel and say which lines of the check it crosses.
 - The kit keeps itself up to date: `bash setup.sh --update` at the start
   of every session and once per ask for new reels, as in "Every session".
   When the creator asks for no automatic updates, run it only when they
@@ -1190,6 +1219,36 @@ These apply to edits made with HyperFrames, not to Palmier Pro.
   and language, including media-use's `scripts/transcribe.mjs`. Auto-Editor
   is only for long sources with talking before transcription, never clips in
   Making a reel.
+
+### A grade without Palmier Pro
+
+Each clip in the reel is graded as a copy before it goes into the
+project, with the same grading tool and the same rules as step 6 of
+"Editing in Palmier Pro". `<clip>` is the clip as it would go in: its
+`-sdr` copy when it was filmed in HDR.
+
+```sh
+.tools/run mkdir -p "reels/<reel>/work/grade"
+.tools/run ffmpeg -n -ss <middle second> -i "<clip>" \
+  -frames:v 1 "reels/<reel>/work/grade/<name>-before.png"
+.tools/run python tools/grade/auto-grade.py \
+  "reels/<reel>/work/grade/<name>.cube" \
+  "reels/<reel>/work/grade/<name>-before.png"
+.tools/run ffmpeg -y -i "<clip>" \
+  -vf "lut3d=file=reels/<reel>/work/grade/<name>.cube" \
+  -c:v h264_videotoolbox -b:v 40M -color_primaries bt709 \
+  -color_trc bt709 -colorspace bt709 -c:a copy \
+  "reels/<reel>/work/<name>-graded.mp4"
+```
+
+Use the `-graded` copy in the project; the last command replaces an
+earlier one. Clips of one scene share one
+table, a dusk or night clip the tool calls daylight gets the word
+`dusk`, and a weaker grade or a change the creator names follows step
+6: for weaker, make the table again with `strength=0.6` (or the
+strength wanted) as the last word. Check any change on top with
+`tools/grade-check.py`, on the same frame of the graded copy before
+and after the change.
 
 ## Language rule
 
