@@ -33,7 +33,11 @@ audio=no
 # so a long 4K clip takes seconds, not minutes.
 # HDR is converted to standard colour the same way as the colour check in
 # "Video tools", so the images show the colour the edit will have.
-px="$out/small.mp4"
+# It and the shot list sit in a temp folder: PySceneDetect reads a % in a
+# path as a frame number pattern, and the out folder's name is the creator's.
+tmp="$(mktemp -d)" || { echo "Cannot make a temp folder"; exit 1; }
+trap 'rm -rf "$tmp"' EXIT
+px="$tmp/small.mp4"
 case "$trc" in
   arib-std-b67|smpte2084)
     case "$rot" in -90|270) turn="transpose=1," ;; 90|-270) turn="transpose=2," ;;
@@ -73,12 +77,12 @@ if [ -n "$cw" ] && [ $((cw * ch * 10)) -lt $((pw * ph * 9)) ]; then
   [ "${dx#-}" -le $((pw / 50 + 2)) ] && [ "${dy#-}" -le $((ph / 50 + 2)) ] &&
     { [ "$cx" -le $((pw / 50 + 2)) ] || [ "$cy" -le $((ph / 50 + 2)) ]; } && bars=yes
 fi
-scenedetect -q -i "$px" -m 0.2s -o "$out" detect-adaptive list-scenes -f shots.csv \
+scenedetect -q -i "$px" -m 0.2s -o "$tmp" detect-adaptive list-scenes -f shots.csv \
   >/dev/null 2>&1 || { echo "Shot detection failed on $in"; exit 1; }
 # Start and end seconds of every shot; the whole video when no cut was found.
 awk -F, 'NR==2 { for (i = 1; i <= NF; i++) { if ($i == "Start Time (seconds)") s = i
   if ($i == "End Time (seconds)") e = i } } NR > 2 && s && e { print $s, $e }' \
-  "$out/shots.csv" > "$out/shots.txt"
+  "$tmp/shots.csv" > "$out/shots.txt"
 [ -s "$out/shots.txt" ] || echo "0 $len" > "$out/shots.txt"
 # Frame times inside the small copy; index.txt adds the part's start back.
 n="$(wc -l < "$out/shots.txt" | tr -d ' ')"
@@ -104,7 +108,7 @@ hi="$(tail -1 <<<"$lens" | awk '{ printf "%.1f", $1 }')"
   echo "shot length typical $mid s, shortest $lo s, longest $hi s"
 } > "$out/measure.txt"
 ffmpeg -nostdin -v error -y -i "$px" \
-  -vf "fps=12/$len,scale=180:-2,tile=6x2" -frames:v 1 "$out/sheet.jpg" ||
+  -vf "fps=12/$len,scale=180:-2,tile=6x2" -frames:v 1 -update 1 "$out/sheet.jpg" ||
   { echo "Could not make the frame sheet for $in"; exit 1; }
 # Pieces to look at: each shot, with takes over 4 s split into pieces of
 # 3 s or less, so a long take shows every moment. shots/index.txt maps each
@@ -123,12 +127,13 @@ while read -r shot s e && [ "$i" -lt 120 ]; do
       printf "%.3f %.3f %.3f", a, b, c }')"
   ffmpeg -nostdin -v error -y -ss "$t1" -i "$px" -ss "$t2" -i "$px" -ss "$t3" -i "$px" \
     -filter_complex "[0:v]scale=320:-2[a];[1:v]scale=320:-2[b];[2:v]scale=320:-2[c];[a][b][c]hstack=3" \
-    -frames:v 1 "$out/shots/$img" ||
+    -frames:v 1 -update 1 "$out/shots/$img" ||
     { echo "Could not make the frames for shot $shot of $in"; exit 1; }
   awk -v i="$img" -v n="$shot" -v s="$s" -v e="$e" -v f="$from" \
     'BEGIN { printf "%s shot %s, %.1f to %.1f s\n", i, n, s + f, e + f }' >> "$out/shots/index.txt"
 done < "$out/pieces.txt"
 p="$(wc -l < "$out/pieces.txt" | tr -d ' ')"
 [ "$p" -gt 120 ] && echo "images for the first 120 of $p pieces only" >> "$out/measure.txt"
+cp "$px" "$out/small.mp4" || { echo "Cannot write to $out"; exit 1; }
 touch "$out/done"
 cat "$out/measure.txt"

@@ -1,11 +1,11 @@
-reels-kit 31
-notes Colour is now set by a built-in grading tool, so skies and skin stay true to what was filmed. Shaky shots are measured, and Claude asks before the edit whether to steady them.
-e4a80977ed204edc94019f90aaf646da605b5c491fcd35efdc66edc964cc1eae  CLAUDE.md
+reels-kit 32
+notes Folder and file names with commas, quotes or % no longer stop a step, and your clips are used where they are instead of being copied into each reel.
+126d8958747e91836dfdbb54ca3732544de0fdaa987a89432d1ac2db997a801f  CLAUDE.md
 f4088cf990f3562c89fe78f45333c011c3673e11846c89fafd1201beecc9bc32  README.md
-0a286675b15c2b04769657254a12a80916edf3a38ca7e53e82e9d47268843eb0  setup.sh
-876d4785804f96ef8959e2a34e16d5bee1826416bb165f7a0052fc39c45c1431  tools/cinematic/cinematic.md
+3b5a114c847beddaa6de79ccc97522967b5a880acf93d072d60b94e805cc9224  setup.sh
+c10de3e390d3bf27cf18ece52399e5521a03f9a1d6802651fb6bcf6429a4a502  tools/cinematic/cinematic.md
 60a3b055c813e4fda9841d0007502b97840cf6ae9caeada88c3878cf9e5065d8  tools/cinematic/fetch.sh
-301f7a02a2043b6a6bfc3175161dfdb1131d073dcdbb6765de0c6a50985dc469  tools/cinematic/measure.sh
+7f0a69b655023e1d3992d6774ec02a68c0e858cdb55634d5e0e4292de2249cd5  tools/cinematic/measure.sh
 75d6651d24ed2ffcf83bf78cc1c8484558f4dce61ad4900571b4747b1cd52439  tools/cinematic/video-list.js
 24f93454e155f25bcd3abf8209d6daaaabe89fed2495a635bfe6b9c818acf88b  tools/grade-check.py
 7f760640232f128a88917d4120527e1be6767ae791b962e62af06ef9c8ab322f  tools/grade/auto-grade.py

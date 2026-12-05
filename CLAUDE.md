@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v31 -->
+<!-- reels-kit instructions v32 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -136,8 +136,9 @@ explicit paths (`--dir ...`), unless a step says to run inside a project folder.
 ## Video tools
 
 Run every command below from the Reels folder through `.tools/run`. If a
-HyperFrames step has changed folders, return to the Reels folder first. Work
-on copies in the reel folder, never the originals. Run rembg, Real-ESRGAN
+HyperFrames step has changed folders, return to the Reels folder first. No
+tool writes over a clip: every result is a new file under
+`reels/<reel>/work/`, made from the clip where it is. Run rembg, Real-ESRGAN
 or RIFE on frames, Demucs, PySceneDetect on long sources, Auto-Editor or
 vid.stab on long files, and frame extraction or rebuild for clips over a
 minute in the background with the longest timeout allowed. Wait for each to
@@ -170,7 +171,10 @@ hwdownload,format=p010le,<turn>format=yuv420p" \
   "reels/<reel>/work/<name>-sdr.mp4"
 ```
 
-`<name>` is the clip's file name without its extension. Replace `<turn>`
+`<name>` is the clip's file name without its extension. When two clips
+of one reel have the same file name in different folders, put the
+folder's name and `-` in front of each, here and in every path made
+from a clip's name (work files, transcripts, measures). Replace `<turn>`
 from the second ffprobe line, the rotation: `-90` gives `transpose=1,`,
 `90` gives `transpose=2,`, `180` or `-180` gives `hflip,vflip,`, and no
 second line gives nothing. To convert only part of
@@ -178,8 +182,17 @@ a long clip, add `-ss <start> -t <seconds>` before `-i`.
 
 Run these whenever helpful, without asking:
 
-- PySceneDetect finds shots in b-roll and long video sources:
-  `.tools/run scenedetect -i <file> -o <dir> detect-adaptive list-scenes -q`.
+- PySceneDetect finds shots in b-roll and long video sources. It stops
+  on a `%` in a path, so it reads the file through a link in `.tools`,
+  one file at a time:
+  ```sh
+  .tools/run rm -rf .tools/scenes
+  .tools/run mkdir -p .tools/scenes
+  .tools/run ln -s "<full path of the file>" .tools/scenes/in.mp4 &&
+  .tools/run scenedetect -i .tools/scenes/in.mp4 -o .tools/scenes \
+    detect-adaptive list-scenes -q
+  ```
+  The shot list is `.tools/scenes/in-Scenes.csv`.
 - librosa finds music beat times for cuts on the beat:
   ```sh
   .tools/run mkdir -p reels/<reel>/work
@@ -215,17 +228,22 @@ stops for another reason, say in one line that shake was not checked.
 - vid.stab steadies shaky clips. When `bash setup.sh --check` shows
   `LATER vid.stab`, run `bash setup.sh` once first; if it still shows
   `LATER`, say in one line that steadying waits for the next kit update and
-  do not steady. Run both passes:
+  do not steady. Run both passes, one clip at a time, never two clips
+  at once: every clip uses the same `.tools/steady.trf`.
   ```sh
-  .tools/run ffmpeg-vidstab -i <clip> -vf vidstabdetect=result=<file>.trf \
-    -f null -
-  .tools/run ffmpeg-vidstab -i <clip> -vf vidstabtransform=input=<file>.trf \
+  .tools/run rm -f .tools/steady.trf
+  .tools/run ffmpeg-vidstab -i <clip> \
+    -vf vidstabdetect=result=.tools/steady.trf -f null - &&
+  .tools/run ffmpeg-vidstab -i <clip> \
+    -vf vidstabtransform=input=.tools/steady.trf \
     -c:v h264_videotoolbox -b:v 10M -c:a aac <result>.mp4
   ```
 - color-matcher matches colour to a reference frame or photo:
   `.tools/run color-matcher -s <image or folder> -r <reference> -m hm-mvgd-hm`.
   Single-file mode writes next to the file. Folder mode writes
-  `<folder>/batch_proc_hm-mvgd-hm/<name>_hm-mvgd-hm.png`.
+  `<folder>/batch_proc_hm-mvgd-hm/<name>_hm-mvgd-hm.png`. It writes
+  beside what it reads, so for a photo give it a copy of the photo in
+  `reels/<reel>/work/`, never the photo in the creator's own folder.
 - Auto-Editor cuts dead air in long sources with talking before transcription:
   `.tools/run auto-editor <file> --no-open -o <out>`.
 - Demucs separates voice from music or noise:
@@ -254,7 +272,9 @@ stops for another reason, say in one line that shake was not checked.
   ```
 
 For HEIC or HEIF photos, convert to PNG before rembg, Real-ESRGAN or
-color-matcher: `.tools/run sips -s format png <photo>.HEIC --out <photo>.png`.
+color-matcher, into the reel's work folder, never beside the photo:
+`.tools/run sips -s format png "<photo>.HEIC" --out
+"reels/<reel>/work/<name>.png"`.
 
 For color-matcher, rembg, RIFE or Real-ESRGAN on video, use clips up to 15
 seconds. Get the clip's average frame rate, then extract frames:
@@ -262,20 +282,23 @@ seconds. Get the clip's average frame rate, then extract frames:
 ```sh
 .tools/run ffprobe -v error -select_streams v:0 \
   -show_entries stream=avg_frame_rate -of csv=p=0 <clip>
-.tools/run mkdir -p reels/<reel>/work/<clip>/in reels/<reel>/work/<clip>/out
+.tools/run rm -rf .tools/frames
+.tools/run mkdir -p .tools/frames/in .tools/frames/out
 .tools/run ffmpeg -i <clip> \
   -vf "fps=<clip fps from ffprobe>,scale='min(1080,iw)':-2" \
-  reels/<reel>/work/<clip>/in/%05d.png
+  .tools/frames/in/%05d.png
 ```
 
-Process `in` into `out` with the chosen tool.
+Process `.tools/frames/in` into `.tools/frames/out` with the chosen
+tool, one clip at a time: every clip uses the same two folders. They sit
+in `.tools` because a `%` in a reel or clip name stops FFmpeg there.
 For color-matcher, rename files from `in/batch_proc_hm-mvgd-hm/` into
 `out` as `%05d.png` in the same order. Keep sequential names for all frames.
 For color-matcher, rebuild with the average frame rate and audio:
 
 ```sh
 .tools/run ffmpeg -framerate <clip fps from ffprobe> \
-  -i reels/<reel>/work/<clip>/out/%05d.png -i <clip> \
+  -i .tools/frames/out/%05d.png -i <clip> \
   -map 0:v -map '1:a?' -c:v h264_videotoolbox -b:v 10M \
   -vf "scale='min(1080,iw)':-2" -pix_fmt yuv420p -c:a aac <result>.mp4
 ```
@@ -285,7 +308,7 @@ Each enlarged frame is large, so keep clips short:
 
 ```sh
 .tools/run ffmpeg -framerate <clip fps from ffprobe> \
-  -i reels/<reel>/work/<clip>/out/%05d.jpg -i <clip> \
+  -i .tools/frames/out/%05d.jpg -i <clip> \
   -map 0:v -map '1:a?' -c:v h264_videotoolbox -b:v 10M \
   -vf "scale='min(1080,iw)':-2" -pix_fmt yuv420p -c:a aac <result>.mp4
 ```
@@ -295,7 +318,7 @@ Keep the original clip audio separately for that edit:
 
 ```sh
 .tools/run ffmpeg -framerate <clip fps from ffprobe> \
-  -i reels/<reel>/work/<clip>/out/%05d.png \
+  -i .tools/frames/out/%05d.png \
   -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 4M <result>.webm
 ```
 
@@ -304,11 +327,11 @@ drop audio instead:
 
 ```sh
 .tools/run ffmpeg -framerate <clip fps from ffprobe> \
-  -i reels/<reel>/work/<clip>/out/%05d.png -an \
+  -i .tools/frames/out/%05d.png -an \
   -c:v h264_videotoolbox -b:v 10M -pix_fmt yuv420p <result>.mp4
 ```
 
-Delete the `in` and `out` folders after rebuilding.
+Delete `.tools/frames` after rebuilding.
 
 ## First time
 
@@ -641,7 +664,7 @@ During "First time" it is the work folder of step 1, and step 7 lists it.
 Its instructions and skills stay notes. A script or skill from it that
 edits video is their own setup: it runs only as the one editor of a reel,
 by the one-editor rule in "Making a reel". Its footage is the creator's
-original footage: copy what a reel needs into that reel's `footage/`.
+original footage: use it where it is, never a copy of it.
 
 ## Planning content
 
@@ -786,10 +809,14 @@ no automatic updates. When it prints no `UPDATED` but `bash setup.sh
 --check` shows MISS for "Kit update", an earlier update is unfinished:
 finish it the same way, once per ask.
 
-Use `reels/<yyyy-mm-dd>-<short-name>/` with a `footage/` folder. Work on
-copies, keeping the creator's originals intact. When their footage is in
-another folder (their work folder, a phone export), copy what the reel
-needs into `footage/`.
+Use `reels/<yyyy-mm-dd>-<short-name>/`. Use every clip where it already
+is on this Mac (`sources`, their work folder, any other folder): never
+copy a clip to use it. Nothing in the kit changes a clip, and a second
+copy only fills the disk. The one exception is a HyperFrames project,
+which reads media only from inside itself. Never move, rename or
+delete their files. The reel's `footage/` folder is only for clips that
+arrive for this reel: newly filmed, downloaded, cut from a long video,
+or taken off a phone, card or drive that will be unplugged.
 
 One editor makes each reel (the one-editor rule): every cut, effect,
 grade, caption, on-screen text and the export, starting from the original
@@ -846,7 +873,8 @@ separate projects.
 
 - Planned: the script comes from "Writing a script". When the hook
   is spoken, the creator films two or three hook takes. If the footage is
-  not in `footage/` yet, say exactly what to film and where to put it, then
+  not on this Mac yet, say exactly what to film and to put it in the
+  reel's `footage/` folder, then
   offer an idea they can make now: one from footage they already have, or
   else a photo-and-text reel or a ten-minute talking-to-camera reel. For a
   reel from a long video, cut only its clip, with a small margin, using the
@@ -997,12 +1025,14 @@ One reel, after the edit plan has its yes:
 1. Project. `manage_project` with `list`, then `open` the page's project
    or `create` one named after the page: 9:16, 1080p, 30 fps. One
    project per page, one timeline per reel, named like the reel folder.
-2. Footage. `import_media` with the absolute path of
-   `reels/<reel>/footage/`. Palmier reads the files where they are,
-   never changes them, and shows iPhone HDR clips in correct colour, so
-   import the originals. Palmier cannot steady a clip: for a shaky clip
-   with a yes for vid.stab, steady the `-sdr.mp4` copy and import the
-   result.
+2. Footage. `import_media` once per clip in the plan, with the absolute
+   path of the clip where it is (`sources`, the reel's `footage/`, their
+   own folder). Palmier reads the files where they are, never changes
+   them, and shows iPhone HDR clips in correct colour, so import the
+   originals. A file a tool made from a clip (steadied, standard
+   colour) is imported from `work/` the same way. Palmier
+   cannot steady a clip: for a shaky clip with a yes for vid.stab,
+   steady the `-sdr.mp4` copy and import the result.
 3. Cut. `create_timeline`, then `add_clips` with the source ranges of
    the plan. Use `detect_beats` for cuts on music and `detect_scenes`
    for shots in b-roll.
@@ -1222,27 +1252,32 @@ These apply to edits made with HyperFrames, not to Palmier Pro.
 
 ### A grade without Palmier Pro
 
-Each clip in the reel is graded as a copy before it goes into the
+HyperFrames reads media only from inside its project, so here each
+clip the reel uses is copied into the project: that is the one copy of
+a clip the kit makes, and it never replaces the original. Each clip in
+the reel is graded as a copy before it goes into the
 project, with the same grading tool and the same rules as step 6 of
 "Editing in Palmier Pro". `<clip>` is the clip as it would go in: its
 `-sdr` copy when it was filmed in HDR.
 
 ```sh
 .tools/run mkdir -p "reels/<reel>/work/grade"
-.tools/run ffmpeg -n -ss <middle second> -i "<clip>" \
-  -frames:v 1 "reels/<reel>/work/grade/<name>-before.png"
+.tools/run ffmpeg -n -ss <middle second> -i "<clip>" -frames:v 1 \
+  -update 1 "reels/<reel>/work/grade/<name>-before.png"
 .tools/run python tools/grade/auto-grade.py \
   "reels/<reel>/work/grade/<name>.cube" \
   "reels/<reel>/work/grade/<name>-before.png"
-.tools/run ffmpeg -y -i "<clip>" \
-  -vf "lut3d=file=reels/<reel>/work/grade/<name>.cube" \
+.tools/run rm -f .tools/grade.cube
+.tools/run cp "reels/<reel>/work/grade/<name>.cube" .tools/grade.cube &&
+.tools/run ffmpeg -y -i "<clip>" -vf "lut3d=file=.tools/grade.cube" \
   -c:v h264_videotoolbox -b:v 40M -color_primaries bt709 \
   -color_trc bt709 -colorspace bt709 -c:a copy \
   "reels/<reel>/work/<name>-graded.mp4"
 ```
 
 Use the `-graded` copy in the project; the last command replaces an
-earlier one. Clips of one scene share one
+earlier one. Grade one clip at a time, never two at once: every clip
+uses the same `.tools/grade.cube`. Clips of one scene share one
 table, a dusk or night clip the tool calls daylight gets the word
 `dusk`, and a weaker grade or a change the creator names follows step
 6: for weaker, make the table again with `strength=0.6` (or the

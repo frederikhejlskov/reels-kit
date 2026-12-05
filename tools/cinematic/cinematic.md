@@ -120,8 +120,8 @@ picture.
 A voice-over is optional. Its words come from the creator, through
 "Writing a script" in `CLAUDE.md`, kept short: a few lines with room
 between them, its length set by the song. The creator records it as a
-voice note and drops it into `sources`. For the edit, copy it into the
-reel's `footage` folder, transcribe it with the language rule into
+voice note and drops it into `sources`. For the edit, use it where it
+is, transcribe it with the language rule into
 `reels/<reel>/transcripts/<clip-name>/`, and show the words before the
 subtitles are made. Without a voice-over the reel has no script: save the
 shot list and song in `scripts/<short-name>.md`, add its line to `log.md`
@@ -135,12 +135,12 @@ licensing or rules about it. Ask for the song as a file in
 app, they screen-record it playing and drop that recording in: use its
 sound as the song. Some music apps mute their sound in a screen
 recording: when no beats are found in it, say so in one line and ask for
-another recording. In Palmier Pro, `import_media` that folder too.
+another recording. In Palmier Pro, `import_media` that folder.
 
 ## Picking shots
 
 You cannot watch video, so look at a moment before choosing it. Measure
-every video clip in the reel's `footage` folder into
+every video clip the creator gave for the reel, where it is, into
 `reels/<reel>/work/measure/<name>/`, measuring the original clip:
 `measure.sh` converts HDR to standard colour for its own images. Look at
 every clip's `sheet.jpg`
