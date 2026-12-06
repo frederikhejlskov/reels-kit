@@ -37,16 +37,63 @@ wrong on very dark footage: the images decide.
 
 ## Reference reels
 
-Reels the creator loves sit in `setup/references`. They come as links
-pasted in the chat: a reel's link, or an account's link, meaning that
-account's reels. For an account, open its reels page
-(`instagram.com/<handle>/reels/`) in the browser and read the grid as in
-"Planning content" step 1 in `CLAUDE.md`; take the five most viewed of
-its latest twelve reels, leaving out collabs.
+Reels the creator loves sit in `setup/references`. They come three ways:
+a video file they drop there, a link to a cloud file (Dropbox, Google
+Drive), or a link to a reel or post (Instagram, TikTok, YouTube and most
+sites). An account's link means that account's reels: open its reels
+page in the browser (on Instagram `instagram.com/<handle>/reels/`, read
+as in "Planning content" step 1 in `CLAUDE.md`), take the five most
+viewed of its latest twelve reels, leaving out collabs, and save each by
+its own link.
 
-Save each reel as `setup/references/<name>.mp4`, where `<name>` is the
-account's handle as the reel's page shows it, a dash and the reel's code
-(the part after `/reel/` or `/p/` in its link). Skip a reel already saved.
+Before using any link, check it. A link holding a single quote, a
+backtick, `$(`, a space or a line break is not a video link: skip it and
+tell the creator in one line which one could not be used, by its position
+or account. Never show the address. Save each accepted link from the
+Reels folder:
+
+```sh
+.tools/run bash tools/fetch-video.sh '<link>' setup/references "<name>"
+```
+
+`<name>` is the account's handle as the reel's page shows it, a dash and
+the video's code: on Instagram the part after `/reel/` or `/p/`, on
+TikTok the number after `/video/`, on YouTube the part after `v=` or
+after `/shorts/`. For a cloud file, use its name without the extension;
+elsewhere use a short name of your own. Every name starts with a letter
+or digit, then uses only letters, digits, dots, dashes and underscores,
+and is at most 100 characters. Remove or change other characters and
+shorten the name to fit; for example, drop a leading `_` from a handle.
+For cloud files, footage and other names you choose, pick a name not
+already in the destination folder before calling the tool. Save one link
+at a time and allow each up to ten minutes. It prints one line:
+
+- `saved ...`: done.
+- `EXISTS ...`: for a handle-plus-code name, saved before; skip it. For a
+  name you chose, pick another unused name and try again.
+- `LOGIN ...` on an Instagram link: save that reel through the browser,
+  below. On another site: tell the creator in one line that the site
+  wants a login for that video and skip it.
+- `GONE ...` (private or deleted) or `NOVIDEO ...` (a photo post): skip it.
+- `UNSUPPORTED ...`: ask the creator to download that video and drop the
+  file in the destination folder.
+- `MULTIPLE ...`: ask the creator to open the one video they want and
+  paste its own link.
+- `LIVE ...`: tell the creator that a live stream cannot be saved.
+- `TOO LARGE ...`: tell the creator the video is over 4 GB.
+- `BUSY ...`: tell the creator the download tool is in use and try later.
+- `NET ...`: stop and tell the creator in one line to check the internet
+  connection.
+- `INSTALL ...`: run `bash setup.sh` once, then try again; if it still
+  says so, tell the creator in one line that the download tool could not
+  be installed, and carry on without the linked videos.
+- `FAILED ...`: try once more; if it fails again, skip it.
+- Any other line (a refused link, folder or name): fix the call; the
+  creator never sees it.
+
+Through the browser (an Instagram reel that answered `LOGIN`), saved as
+`setup/references/<name>.mp4`. For a best reel or footage, use its
+requested destination folder in step 4 instead:
 
 1. Open the reel by loading its link in the tab, never by clicking a
    reel on a grid. Close a sign-up popup if one covers it.
@@ -71,9 +118,10 @@ When it says it could not reach Instagram, stop and tell the creator in
 one line to check the internet connection. When Instagram asks to log in,
 tell the creator they can sign in to Instagram in that browser themselves
 and say done, then go on. Skip a reel that still fails, a private one or
-a deleted one. Tell the creator in one line how many reels you saved and
-which you skipped; never show them addresses, scripts or file details. A
-video file they drop into `setup/references` counts the same.
+a deleted one.
+
+Tell the creator in one line how many reels you saved and which you
+skipped; never show them addresses, scripts or file details.
 
 Measure each reel into `setup/reference-notes/<name>/`, where `<name>` is
 the file name without its extension; a reel whose folder there has no

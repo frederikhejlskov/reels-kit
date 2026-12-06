@@ -40,6 +40,15 @@ trap 'rm -rf "$tmp"' EXIT
 px="$tmp/small.mp4"
 case "$trc" in
   arib-std-b67|smpte2084)
+    pix_fmt="$(v stream=pix_fmt)"
+    case "$pix_fmt" in
+      yuv420p|nv12) download=nv12 ;;
+      yuv420p10le|p010le) download=p010le ;;
+      yuv422p10le|p210le) download=p210le ;;
+      yuv444p10le|p410le) download=p410le ;;
+      yuv444p12le) download=p416le ;;
+      *) echo "Could not read the video in $in"; exit 1 ;;
+    esac
     case "$rot" in -90|270) turn="transpose=1," ;; 90|-270) turn="transpose=2," ;;
       180|-180) turn="hflip,vflip," ;; *) turn="" ;; esac
     # Coded size before turning, so the output width lands on 480.
@@ -51,7 +60,7 @@ case "$trc" in
     ffmpeg-vidstab -nostdin -v error -y -display_rotation 0 -noautorotate \
       -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld "${cut[@]}" -i "$in" -an \
       -vf "scale_vt=w=$sw_:h=$sh_:color_matrix=bt709:color_primaries=bt709:\
-color_transfer=bt709,hwdownload,format=p010le,${turn}format=yuv420p" \
+color_transfer=bt709,hwdownload,format=$download,${turn}format=yuv420p" \
       -c:v h264_videotoolbox -b:v 3M "$px" ;;
   *)
     ffmpeg -nostdin -v error -y -hwaccel videotoolbox "${cut[@]}" -i "$in" -an \

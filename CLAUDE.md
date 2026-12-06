@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v32 -->
+<!-- reels-kit instructions v33 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -145,10 +145,20 @@ minute in the background with the longest timeout allowed. Wait for each to
 finish; never
 start a second copy of a running command.
 
+Videos from links (reels, posts, cloud files) are saved with
+`tools/fetch-video.sh`, as "Reference reels" in
+`tools/cinematic/cinematic.md` says; it keeps its download tool current
+by itself. The only other ways are that file's browser steps for an
+Instagram reel that answered `LOGIN`, and a connector the creator turned
+on ("Adding a tool"). When `bash setup.sh --check` shows `LATER Download
+tool` or `LATER Python video tools`, run `bash setup.sh` once before the
+first tool use of the session; if the line stays, carry on: the kit
+works with what is there.
+
 Check every video clip's colour before frames, effects or the edit use it:
 
 ```sh
-.tools/run ffprobe -v error -select_streams v:0 -show_entries \
+.tools/run ffprobe -v error -select_streams V:0 -show_entries \
   stream=color_transfer:stream_side_data=rotation \
   -of default=nw=1:nk=1 "<clip>"
 ```
@@ -160,16 +170,30 @@ and the edit. On a reel their own setup edits (see "Making a reel"), use
 the copy only for frames you look at: their setup gets the original.
 
 ```sh
-.tools/run mkdir -p "reels/<reel>/work"
+pix_fmt="$(.tools/run ffprobe -v error -select_streams V:0 \
+  -show_entries stream=pix_fmt -of default=nw=1:nk=1 "<clip>")"
+case "$pix_fmt" in
+  yuv420p|nv12) download=nv12 ;;
+  yuv420p10le|p010le) download=p010le ;;
+  yuv422p10le|p210le) download=p210le ;;
+  yuv444p10le|p410le) download=p410le ;;
+  yuv444p12le) download=p416le ;;
+  *) echo "Could not read the clip's pixel format"; false ;;
+esac &&
+.tools/run mkdir -p "reels/<reel>/work" &&
 .tools/run ffmpeg-vidstab -n -display_rotation 0 -noautorotate \
   -hwaccel videotoolbox -hwaccel_output_format videotoolbox_vld \
   -i "<clip>" -vf "scale_vt=\
 color_matrix=bt709:color_primaries=bt709:color_transfer=bt709,\
-hwdownload,format=p010le,<turn>format=yuv420p" \
+hwdownload,format=$download,<turn>format=yuv420p" \
   -c:v h264_videotoolbox -b:v 40M -color_primaries bt709 \
   -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k \
   "reels/<reel>/work/<name>-sdr.mp4"
 ```
+
+If it cannot read the pixel format, tell the creator. Skip that clip's
+frames and effects; on a reel their own setup edits, their setup still
+gets the original.
 
 `<name>` is the clip's file name without its extension. When two clips
 of one reel have the same file name in different folders, put the
@@ -439,7 +463,8 @@ reel, never a test clip.
    - optional: links to three to five reels they love, or to accounts
      whose reels they love, pasted in the chat;
    - optional: their three best reels, dragged in Finder into the
-     `best-reels` folder inside `setup` in this Reels folder, and screenshots
+     `best-reels` folder inside `setup` in this Reels folder, or as links
+     to the reels or to cloud files, pasted in the chat; and screenshots
      of their audience stats in the `audience` folder next to it (Instagram
      app: Professional dashboard, Total followers: age range, top locations
      and most active times).
@@ -465,7 +490,10 @@ reel, never a test clip.
    counts as their own. If there is a website, start `capture <url>
    --skip-vision --json` with output in `setup/capture/` in the background now
    and keep going.
-3. Language: if they gave reel files, transcribe one with
+3. Language: first save best reels they gave as links with
+   `tools/fetch-video.sh` into `setup/best-reels`, named and handled as in
+   "Reference reels" in `tools/cinematic/cinematic.md`; they count as reel
+   files. If they gave reel files, transcribe one with
    `--model small --json` and no language and read the detected language from
    the JSON. If it differs from what they said, or they did not say,
    ask the creator to confirm it. Record it in `profile.md`.
@@ -553,7 +581,8 @@ reel, never a test clip.
 Run `bash setup.sh --update`, also whenever the creator asks for an
 update, and once per ask for new reels, as in "Making a reel", since a
 session can stay open for days. It looks for a newer version of the kit,
-takes a few seconds and prints one line:
+takes a few seconds and prints one line (on a Mac below macOS 26, a
+second one):
 
 - `UPDATED ...`: the kit's own files were replaced with a newer version;
   the creator's files were not touched. Say you are finishing a kit
@@ -575,6 +604,11 @@ takes a few seconds and prints one line:
 - `UPDATE stopped ...`: run `bash setup.sh --update` once more. If it
   says stopped again, tell the creator in plain words what the line
   says, once, and carry on with the version in this folder.
+- `LATER macOS 26 ...` (a second line, on a Mac with an older macOS):
+  once per session, tell the creator in one plain line that updating the
+  Mac to macOS 26 (System Settings, General, Software Update) gives the
+  editor with a live preview and the newest tools, and that the kit
+  keeps working as it is until then. Carry on.
 - Any other line: carry on and say nothing about updates.
 
 Run `bash setup.sh --check`. On MISS for "Other folders' instructions kept
@@ -682,18 +716,37 @@ original footage: use it where it is, never a copy of it.
    line. If a login wall hides the counts, offer the creator the same sign-in as
    in "First time" step 2. If they skip it, base the ideas on captions and
    on-screen hooks and mark each one "views not checked". Never estimate a view
-   count you did not read. Skip the YouTube route, which needs a tool the kit
-   does not install. Write the swipe file, and filter it toward the formulas
+   count you did not read. For a YouTube video to study, check the link as in
+   "Reference reels" in `tools/cinematic/cinematic.md`, then run:
+
+   ```sh
+   .tools/run bash tools/fetch-video.sh '<link>' setup/research "<name>"
+   ```
+
+   Use the name rule there and pick an unused name. Handle the result as that
+   section says, then transcribe it. It is research only: never measure it into
+   `design.md`. Write the swipe file, and filter it toward the formulas
    `audit.md` says work for them.
 2. When the creator has a long video, podcast, livestream or article of their
    own, or one `profile.md` says they may use, use
    `/instagram-agent:ig-repurpose` on it, alongside or instead of step 1.
    Another page's video is research for step 1, never footage. Ask them to drag
-   the file into the `sources` folder in this Reels folder, or paste the text;
-   for a YouTube link, ask for the file or a transcript, since the kit installs
-   no YouTube tool. Add the source to "Footage and photos they have" in
-   `profile.md`. For audio or video, make the folder `sources/<short-name>/`,
-   then for long sources with talking, offer Auto-Editor to trim dead air
+   the file into the `sources` folder in this Reels folder, paste the text or
+   share a link. For a podcast or other audio-only link, ask them to drag the
+   audio file into `sources` or paste its transcript. For a video link, make
+   `sources/<short-name>/`. First check the
+   link as in "Reference reels" in `tools/cinematic/cinematic.md`, then run:
+
+   ```sh
+   .tools/run bash tools/fetch-video.sh '<link>' \
+     "sources/<short-name>" "<name>"
+   ```
+
+   Use the name rule there and pick a name not already in the folder. Handle
+   the result as that section says. Add the source to "Footage and photos
+   they have" in `profile.md`. For audio or video, make the folder
+   `sources/<short-name>/`, then for long sources with talking, offer
+   Auto-Editor to trim dead air
    before transcription. On yes, save the
    output as
    `sources/<short-name>/trimmed.<ext>` and use it as the source from then on.
@@ -817,6 +870,19 @@ which reads media only from inside itself. Never move, rename or
 delete their files. The reel's `footage/` folder is only for clips that
 arrive for this reel: newly filmed, downloaded, cut from a long video,
 or taken off a phone, card or drive that will be unplugged.
+A clip they give as a link (a cloud file, or a video on Instagram,
+TikTok, YouTube or another site) is saved there. First check the link as
+in "Reference reels" in `tools/cinematic/cinematic.md`, then run:
+
+```sh
+.tools/run bash tools/fetch-video.sh '<link>' \
+  "reels/<reel>/footage" "<name>"
+```
+
+Use a short name for `<name>` that follows the name rule in "Reference
+reels" in `tools/cinematic/cinematic.md`, and pick a name not already in
+the destination folder before calling. Handle the result as that section
+says.
 
 One editor makes each reel (the one-editor rule): every cut, effect,
 grade, caption, on-screen text and the export, starting from the original
@@ -904,11 +970,23 @@ separate projects.
    talking clip for planning
    with the language rule, each into `reels/<reel>/transcripts/<clip-name>/`.
 2. Convert HDR clips to standard colour first, so every frame you look
-   at comes from the copy. Then show the edit plan: for a reel with
-   talking, the hook take and why and the
-   spoken lines kept and cut (from the clip transcripts); then b-roll or photo
-   per line or card, on-screen text, captions and length. Include offered
-   effects:
+   at comes from the copy. Read `tools/effects/effects.md`. Then show
+   the edit plan as a table, one row per beat in order, with the columns
+   Time, Words (their exact words, or the on-screen text), On screen (the
+   clip or photo, its framing and any effect) and Tool (the editor or
+   Video tool that makes it). Under it, for a reel with talking: the
+   hook take and why, and the spoken lines cut (from the clip
+   transcripts). Then captions, length and the offered effects:
+   - Cuts inside one talking take are jump cuts: plan a punch-in on
+     every other piece, as `tools/effects/effects.md` says, unless
+     `design.md` says `Punch-in: no`.
+   - Between shots of different places or moments, offer a whip pan.
+   - For a before and after (a grade, a room, a look), offer the wipe.
+   - Captions in the style `design.md` names. When it names none, offer
+     once the active-word style (the word being spoken on a box) and save
+     the answer as `Captions: active word` or `Captions: plain`.
+   - When the creator says no to punch-ins for good, save `Punch-in: no`
+     in `design.md`.
    - Measure shake with `tools/shake.py`, as under "Video tools". Ask
      about quite shaky clips, offer vid.stab for a little shaky ones.
    - Compare one extracted frame per clip. For different cameras or light,
@@ -961,10 +1039,11 @@ editor app with a live preview, so every change shows at once and nothing
 is rendered until the reel is ready. Setup installs it. Its projects live
 in `~/Documents/Palmier Pro`. Use it only when `bash setup.sh --check`
 shows both `OK    Palmier Pro` and `OK    Palmier editing guides`. When
-either shows `LATER`, run `bash setup.sh` once before the first edit of
-the session to try again; if it still shows `LATER`, say so in one line
-and edit with `/hyperframes:hyperframes`. When the check shows `SKIP`,
-edit with `/hyperframes:hyperframes` and skip this section.
+either of those two lines shows `LATER`, run `bash setup.sh` once before
+the first edit of the session to try again; if it still shows `LATER`,
+say so in one line and edit with `/hyperframes:hyperframes`. When the
+check shows `SKIP` for Palmier Pro, or `LATER macOS 26`, edit with
+`/hyperframes:hyperframes` and skip this section.
 
 Drive it from the Reels folder:
 
@@ -1035,13 +1114,16 @@ One reel, after the edit plan has its yes:
    steady the `-sdr.mp4` copy and import the result.
 3. Cut. `create_timeline`, then `add_clips` with the source ranges of
    the plan. Use `detect_beats` for cuts on music and `detect_scenes`
-   for shots in b-roll.
+   for shots in b-roll. Then make the plan's punch-ins, whip pans and
+   wipes as `tools/effects/effects.md` says.
 4. Speech. Cut talking clips from the times in the kit's transcript.
    For captions, write the kept lines at their timeline times to
    `reels/<reel>/captions.srt`, `import_media` that file, then
    `add_captions` with `subtitleMediaRef`. The words stay exactly as the
    creator confirmed them. Style the caption group with `update_text`
    from `design.md`, or a caption-templates preset the creator picks.
+   When `design.md` says `Captions: active word`, make them as
+   `tools/effects/effects.md` says instead.
 5. Text. `add_texts` for the hook and cards. Palmier uses the fonts
    installed on this Mac: when the font in `design.md` is missing, say
    so and use the closest installed one.
@@ -1204,7 +1286,8 @@ service, a skill from GitHub):
 - An app with a Claude connector (for example Dropbox or Google Drive): tell
   them to turn it on in the Claude app under Settings, Connectors, then start a
   new session. Download their files into the reel's `footage/` folder; if the
-  connector cannot, ask them to put the files there.
+  connector cannot, ask them to put the files there. A share link to a file
+  needs no connector: save it as a clip given as a link, in "Making a reel".
 - A skill or plugin from GitHub: read its README, skills,
   `.claude-plugin/plugin.json` and everything it points to, any `hooks/` folder,
   `.mcp.json` and the scripts its skills run. Tell the creator in plain words
@@ -1228,6 +1311,8 @@ saved preferences apply to every new tool too.
 
 These apply to edits made with HyperFrames, not to Palmier Pro.
 
+- Make the plan's effects and active-word captions as
+  `tools/effects/effects.md` says for HyperFrames.
 - Create each project with an explicit folder name. Run
   `init edit --skip-transcribe --resolution portrait` in `reels/<reel>/`.
 - Right after init, before anything else, write the project

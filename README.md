@@ -8,8 +8,8 @@
 <p align="center">
   <img alt="Mac with Apple chip"
 src="https://img.shields.io/badge/Mac-Apple%20chip-111111?style=flat-square">
-  <img alt="macOS 15 or newer"
-src="https://img.shields.io/badge/macOS-15%2B-111111?style=flat-square">
+  <img alt="macOS 26 or newer"
+src="https://img.shields.io/badge/macOS-26%2B-111111?style=flat-square">
   <img alt="Paid Claude plan"
 src="https://img.shields.io/badge/Claude-paid%20plan-111111?style=flat-square">
   <img alt="Free tools"
@@ -37,15 +37,17 @@ film and say what you want. Claude plans, writes and edits, and you post.
 - **Scripts in your words.** Tell Claude what you want to say in a voice
   note or rough notes, and it writes the script the way you talk.
 - **Finished reels.** It turns your talking-to-camera footage, b-roll and
-  photos into finished reels. On macOS 26 or newer it edits in Palmier
-  Pro, a free video editor app where you watch every change live and
-  nothing is rendered until the reel is ready.
+  photos into finished reels. It edits in Palmier Pro, a free video
+  editor app where you watch every change live and nothing is rendered
+  until the reel is ready.
+- **Links.** Paste links to reels, TikToks, YouTube videos or cloud files,
+  and Claude saves them for you.
 - **It learns.** Tell it once what you don't like, and it remembers.
 
-**You need** a Mac with an Apple chip (M1 or newer) on macOS 15 or newer,
+**You need** a Mac with an Apple chip (M1 or newer) on macOS 26 or newer,
 the Claude app and a paid Claude plan (Pro or higher). On an older macOS
-the install stops and asks you to update macOS first, because the tools
-would otherwise be built from scratch for hours.
+the install stops and asks you to update macOS first, because Palmier Pro
+and the newest tools need macOS 26.
 
 <sub>Built on the
 [Instagram skills](https://github.com/Jakeschincariol/instagram-agent-skill),
@@ -86,7 +88,7 @@ Claude app and choose Claude, Check for Updates.
    Claude installs the free tools and tells you what to click. Windows
    may ask you to install command line developer tools (click Install,
    then Agree) or for your Mac password (type it, click OK). It can take
-   up to 40 minutes. Allow about 6 GB free during install and about 2 GB
+   up to 40 minutes. Allow about 8 GB free during install and about 2 GB
    afterwards, plus room for your footage.
 5. When Claude says "All set", quit the Claude app (Command Q) and open it
    again. Start a new Code session in the `Reels` folder and type

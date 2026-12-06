@@ -1,12 +1,16 @@
-reels-kit 32
-notes Folder and file names with commas, quotes or % no longer stop a step, and your clips are used where they are instead of being copied into each reel.
-126d8958747e91836dfdbb54ca3732544de0fdaa987a89432d1ac2db997a801f  CLAUDE.md
-f4088cf990f3562c89fe78f45333c011c3673e11846c89fafd1201beecc9bc32  README.md
-3b5a114c847beddaa6de79ccc97522967b5a880acf93d072d60b94e805cc9224  setup.sh
-c10de3e390d3bf27cf18ece52399e5521a03f9a1d6802651fb6bcf6429a4a502  tools/cinematic/cinematic.md
+reels-kit 33
+notes Paste links to reels, TikToks, YouTube videos or cloud files, and Claude saves them. New effects: punch-in jump cuts, whip pans, captions that light up each word, before and after wipes. Tools now stay on the versions this kit is tested with.
+cf879e32a7f4f842a7e9d5f737b9e4d30ab24cc4e7fd096a91a401b08e1b45c9  CLAUDE.md
+9c7066b97ed3523c837e54a9acb3b0c9b570c9f5a602c1d2dc9fec2cbf49a9d8  README.md
+90466f2de2291eb032915f9d49ca72ca4b475c3fc0e3bf1ad580cb3d8f5aef0a  setup.sh
+e8afaa52177a0ddfe8d4e8b3f8f129ceff4f9d9f4e79d9af7e4cd6e414a32894  tools/cinematic/cinematic.md
 60a3b055c813e4fda9841d0007502b97840cf6ae9caeada88c3878cf9e5065d8  tools/cinematic/fetch.sh
-7f0a69b655023e1d3992d6774ec02a68c0e858cdb55634d5e0e4292de2249cd5  tools/cinematic/measure.sh
+661af7bbb5f6675dd7e6924bffb1551638963ac7ad96093c173135673cd2e689  tools/cinematic/measure.sh
 75d6651d24ed2ffcf83bf78cc1c8484558f4dce61ad4900571b4747b1cd52439  tools/cinematic/video-list.js
+a3cef986e71f14f9632343716729efff58219dcf8eca0c6dcc2b386351dcafa9  tools/effects/effects.md
+41727a0935d80056d85314c6c4f7df75714ea0c963e0d8ad8b930ce3700f616a  tools/effects/keyframes.py
+66f97ad86246542003b8e2cf45043497cc3b620b2a2e45ff303f207eb34002eb  tools/effects/word-captions.py
+60b39120b9f97c595466d788daebd90868431124816cc0958db3c2d8cfd64839  tools/fetch-video.sh
 24f93454e155f25bcd3abf8209d6daaaabe89fed2495a635bfe6b9c818acf88b  tools/grade-check.py
 7f760640232f128a88917d4120527e1be6767ae791b962e62af06ef9c8ab322f  tools/grade/auto-grade.py
 adc17f68deed8aa16eae92e572b5ca2733fc144947ae3f8e2abb1fce1e671bec  tools/grade/enhance.swift

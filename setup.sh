@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v32 -->'
+MARKER='<!-- reels-kit instructions v33 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -42,7 +42,7 @@ line() { # line "<name>" "<zsh test>"
 }
 # The same tests are used during setup and in a new login shell.
 INSTAGRAM_MARKETPLACE='Jakeschincariol/instagram-agent-skill#d03c56bb598be770c60b201f94237e5d1a4268a6'
-HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#58ef24c6d88634ff42f60b0435f3685ccfa2d459'
+HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#d0472870e7be9813b95e80baaecff6f37f725693'
 # Palmier Pro is downloaded from Palmier's own release page, never copied
 # from this kit, and must be signed by Palmier, Inc. and notarized by Apple.
 PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v0.12.1/PalmierPro.dmg
@@ -51,6 +51,11 @@ PALMIER_TEAM=MMFLRC7562
 PALMIER_SKILLS=040e82ffab6f616aec5d1ed4541a1d0260a95613
 macos_major() { local v; v="$(sw_vers -productVersion 2>/dev/null)"; echo "${v%%.*}"; }
 palmier_fits() { [ "$(macos_major)" -ge 26 ] 2>/dev/null && [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; }
+macos_note() { # on an installed kit below macOS 26: one line, never a failure
+  local m; m="$(macos_major)"
+  [ -n "$m" ] && [ "$m" -ge 15 ] 2>/dev/null && [ "$m" -lt 26 ] 2>/dev/null || return 0
+  echo "LATER macOS 26: this Mac runs macOS $m. Update macOS (System Settings, General, Software Update) to get Palmier Pro and the newest tools; the kit keeps working until then."
+}
 palmier_app() { # prints the installed app's path
   local a
   for a in "${PALMIER_APPS_DIR:-/Applications}/PalmierPro.app" "$HOME/Applications/PalmierPro.app"; do
@@ -68,13 +73,15 @@ palmier_drop() { # palmier_drop <work>: unmount, then remove the folder only onc
   [ -d "$1/mnt/PalmierPro.app" ] || rm -rf "$1"
 }
 palmier_skills_ok() { [ "$(cat "$REELS/.tools/palmier-skills/.commit" 2>/dev/null)" = "$PALMIER_SKILLS" ] && [ -f "$REELS/.tools/palmier-skills/skills/color-grading/SKILL.md" ]; }
-AUTO_SHA=50e7a86f7566389313a07f991dcb7a8c4d1a4dbae7d37bc00f17f59d969877d1
+AUTO_SHA=36aa3e4365e2bfad20b8b42a403639833b72d577ebf3753c3ae4b44e42ef19f1
 DEMUCS_SHA=d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd
 DEMUCS_YAML_SHA=239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c
 DEMUCS_REV=cbc8a9b1a87023b7fd74e7b3412e6321c0eab003
 REMBG_SHA=60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a
 scene_test='test -x "$1/.tools/venv/bin/scenedetect" && "$2" scenedetect version'
-auto_test='test -x "$1/.tools/venv/bin/auto-editor" && test -x "$1/.tools/venv/bin/python" && p="$("$1/.tools/venv/bin/python" -c "import auto_editor,os;print(os.path.dirname(auto_editor.__file__))")/bin/auto-editor" && test -x "$p" && test "$(shasum -a 256 "$p" | cut -d " " -f 1)" = "$4" && "$2" auto-editor --version'
+# A working older tool stays usable when the update cannot be installed.
+auto_working='test -x "$1/.tools/venv/bin/auto-editor" && "$2" auto-editor --version'
+auto_test='p="$1/.tools/venv/bin/auto-editor" && test -x "$p" && test "$(shasum -a 256 "$p" | cut -d " " -f 1)" = "$4" && test "$("$2" auto-editor --version)" = "$9"'
 # FFmpeg 8.1.1, which older kits built, garbles steadied clips when it runs
 # on several cores: a kit with any other version than this one rebuilds.
 # vidstab_test says vid.stab works (the check and the final check use it);
@@ -92,14 +99,47 @@ librosa_test='test -x "$1/.tools/venv/bin/python" && "$2" python -c "import libr
 # The grading tool builds a small Swift program on first use and needs the
 # Python tools: its check makes one colour table from a test picture.
 grade_test='test -x "$1/.tools/venv/bin/python" && "$2" python "$1/tools/grade/auto-grade.py" --check'
+# The download tool keeps itself current (tools/fetch-video.sh); a kit
+# without it saves no videos from links until setup installs it.
+ytdlp_test='test -x "$1/.tools/yt-dlp/bin/yt-dlp" && "$1/.tools/yt-dlp/bin/yt-dlp" --version'
 video_ok() {
   local output
-  if output="$(fresh "$1" _ "$REELS" "$2" "${3:-full}" "$AUTO_SHA" "$REMBG_SHA" "$DEMUCS_SHA" "$DEMUCS_YAML_SHA" "$DEMUCS_REV" 2>&1)"; then return 0; fi
+  if output="$(fresh "$1" _ "$REELS" "$2" "${3:-full}" "$AUTO_SHA" "$REMBG_SHA" "$DEMUCS_SHA" "$DEMUCS_YAML_SHA" "$DEMUCS_REV" "$AUTO_VERSION" 2>&1)"; then return 0; fi
   [ -z "$output" ] || printf '%s\n' "$output" | tail -n 15
   return 1
 }
 video_line() {
   if video_ok "$2" "$REELS/.tools/run"; then echo "OK    $1"; else echo "MISS  $1: install or fix $1, then rerun setup.sh --check"; missing=1; return 1; fi
+}
+
+# The Python video tools, exactly these versions. Setup compares an
+# installed kit with them and swaps in this set when they differ.
+PY_PINS=('scenedetect==0.7.3' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.11.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.89')
+# The upload cutoff is midnight UTC. Raise it to a date after each new
+# version's upload, or the new pin cannot install.
+PY_EXCLUDE_NEWER=2026-12-05T00:00:00Z
+AUTO_VERSION="$(printf '%s\n' "${PY_PINS[@]}" | sed -n 's/^auto-editor==//p')"
+python_tools_current() { # python_tools_current <tools dir>: each pinned package, and the Auto-Editor binary, at the pin
+  local pin name got p
+  for pin in "${PY_PINS[@]}"; do
+    name="${pin%%==*}"; name="${name%%\[*}"
+    got="$("$1/venv/bin/python" -c 'import importlib.metadata as m, sys; print(m.version(sys.argv[1]))' "$name" 2>/dev/null)" || return 1
+    [ "$got" = "${pin##*==}" ] || return 1
+  done
+  p="$1/venv/bin/auto-editor"
+  [ -x "$p" ] && [ "$(shasum -a 256 "$p" 2>/dev/null | cut -d ' ' -f 1)" = "$AUTO_SHA" ] && [ "$("$p" --version 2>/dev/null)" = "$AUTO_VERSION" ]
+}
+
+python_tools_ok() {
+  [ -x "$TOOLS/venv/bin/python" ] && [ -f "$TOOLS/venv/pyvenv.cfg" ] || return 1
+  local home python_root test
+  home="$(sed -n 's/^home[[:space:]]*=[[:space:]]*//p' "$TOOLS/venv/pyvenv.cfg")"
+  home="$(cd "$home" 2>/dev/null && pwd -P)" || return 1
+  python_root="$(cd "$TOOLS/python" 2>/dev/null && pwd -P)" || return 1
+  case "$home" in "$python_root/"*) ;; *) return 1 ;; esac
+  for test in "$scene_test" "$auto_working" "$color_test" "$rembg_test" "$demucs_test" "$librosa_test"; do
+    video_ok "$test" "$RUN" packages || return 1
+  done
 }
 
 # plugin_field <id> <field>: prints the field of the plugin enabled for this
@@ -200,22 +240,29 @@ check() {
     echo "MISS  Video tools: The video tools need a Mac with Apple silicon (M1 or newer)."
     missing=1
   else
-    video_line "PySceneDetect" "$scene_test"
-    video_line "Auto-Editor" "$auto_test"
+    python_working=1
+    video_line "PySceneDetect" "$scene_test" || python_working=0
+    video_line "Auto-Editor" "$auto_working" || python_working=0
     # A kit that kept its old build after a failed rebuild steadies badly:
     # LATER makes the session run setup again before it steadies a clip.
     if video_ok "$vidstab_test" "$REELS/.tools/run" && ! video_ok "$vidstab_current" "$REELS/.tools/run"; then
       echo "LATER vid.stab: its update is not finished; run setup.sh to try again"
     else video_line "vid.stab" "$vidstab_test"; fi
-    video_line "color-matcher" "$color_test"
-    video_line "rembg" "$rembg_test"
+    video_line "color-matcher" "$color_test" || python_working=0
+    video_line "rembg" "$rembg_test" || python_working=0
     video_line "RIFE" "$rife_test"
     video_line "Real-ESRGAN" "$esrgan_test"
-    video_line "Demucs" "$demucs_test"
-    video_line "librosa" "$librosa_test"
+    video_line "Demucs" "$demucs_test" || python_working=0
+    video_line "librosa" "$librosa_test" || python_working=0
+    # Report an unfinished update only when every Python tool works.
+    if [ "$python_working" = 1 ] && ! python_tools_current "$REELS/.tools"; then
+      echo "LATER Python video tools: their update is not finished; run setup.sh to try again"
+    fi
     # LATER, never MISS: a kit without it still makes reels, ungraded.
     if video_ok "$grade_test" "$REELS/.tools/run" >/dev/null; then echo "OK    Grading tool"
     else echo "LATER Grading tool: it could not be built; run setup.sh to try again"; fi
+    if video_ok "$ytdlp_test" "$REELS/.tools/run" >/dev/null; then echo "OK    Download tool"
+    else echo "LATER Download tool: not installed yet; run setup.sh to try again"; fi
   fi
   if palmier_fits; then
     local app; app="$(palmier_app)"
@@ -224,7 +271,7 @@ check() {
     else echo "SKIP  Palmier Pro: the copy in $(dirname "$app") could not be verified as Palmier's own app, so reels are edited with HyperFrames"; fi
     if palmier_skills_ok; then echo "OK    Palmier editing guides"; else echo "LATER Palmier editing guides: not installed yet; run setup.sh to try again"; fi
   else
-    echo "SKIP  Palmier Pro: it needs macOS 26 or newer on Apple silicon, so reels are edited with HyperFrames on this Mac"
+    macos_note
   fi
   return $missing
 }
@@ -339,12 +386,12 @@ update_done() { [ "$(head -1 "$REELS/CLAUDE.md" 2>/dev/null)" != "$MARKER" ] || 
 if [ "${1:-}" = "--update" ]; then
   # One at a time, and never beside a running setup: the same lock.
   if ! ln -s "$$" "$lock" 2>/dev/null; then
-    setup_running "$(readlink "$lock" 2>/dev/null)" && { echo "UPDATE skipped: setup or another update is running."; exit 0; }
+    setup_running "$(readlink "$lock" 2>/dev/null)" && { echo "UPDATE skipped: setup or another update is running."; macos_note; exit 0; }
     rm -f "$lock"
-    ln -s "$$" "$lock" 2>/dev/null || { echo "UPDATE skipped: setup or another update is running."; exit 0; }
+    ln -s "$$" "$lock" 2>/dev/null || { echo "UPDATE skipped: setup or another update is running."; macos_note; exit 0; }
   fi
   trap 'rm -rf "$REELS"/.kit-update.??????; rm -f "$lock"' EXIT
-  update; exit 0
+  update; macos_note; exit 0
 fi
 
 NOWRITE="Setup cannot create files in this folder ($REELS). Claude may not be allowed to change it, or it is on a disk the tools cannot use (a camera card or an external disk for Windows). Nothing was installed. Move the Reels folder to your home folder, open it there in Claude and say install."
@@ -373,7 +420,24 @@ clean_video_temp() {
 cleanup() { clean_video_temp; clean_palmier_temp; rm -f "$lock"; [ -z "$pkg_dir" ] || rm -rf "$pkg_dir"; [ -z "${pre_dir:-}" ] || rm -rf "$pre_dir"; }
 trap cleanup EXIT
 
-download() { curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 1024 --speed-time 60 "$@"; }
+# Restore the old tools immediately if setup stopped between the two moves.
+# Do this before any other setup step can fail.
+if [ -d "$REELS/.tools/venv.old" ]; then
+  TOOLS="$REELS/.tools"; RUN="$TOOLS/.run.partial"
+  if [ -e "$TOOLS/venv" ]; then
+    cp "$KIT/tools/run" "$RUN" && chmod 755 "$RUN" || { echo "Could not check the Python video tools. Run setup again."; exit 1; }
+    if python_tools_ok; then
+      rm -rf "$TOOLS/venv.old" || { echo "The old Python video tools copy could not be removed."; PY_OLD_REMOVE_REPORTED=1; }
+    else
+      rm -rf "$TOOLS/venv" && mv "$TOOLS/venv.old" "$TOOLS/venv" || { echo "Could not restore the Python video tools. Run setup again."; exit 1; }
+    fi
+    rm -f "$RUN"
+  else
+    mv "$TOOLS/venv.old" "$TOOLS/venv" || { echo "Could not restore the Python video tools. Run setup again."; exit 1; }
+  fi
+fi
+
+download() { curl -fsSL --retry 3 --retry-all-errors --connect-timeout 30 --speed-limit 1024 --speed-time 60 "$@"; }
 sha_ok() {
   local actual
   actual="$(shasum -a 256 "$1" 2>/dev/null)" || { rm -f "$1"; return 1; }
@@ -505,12 +569,15 @@ printf "%s\n" "$s" | /usr/bin/grep -Eq "^ +1\. Developer ID Installer: .*\($2\)\
 /usr/sbin/spctl -a -t install "$d/h.pkg" || exit 1
 /usr/sbin/installer -pkg "$d/h.pkg" -target /'
 
-# Stop before installing anything on a Mac the tools cannot run on. Homebrew
-# has ready-made packages only for recent macOS versions; on an older one it
-# would build everything from source for hours.
+# A first install needs macOS 26 (Palmier Pro and Apple's newest video
+# tools). A kit that is already installed keeps working on macOS 15 or
+# newer: an update must never stop a kit that works.
 mac_fits() {
   [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] || { echo "The kit needs a Mac with an Apple chip (M1 or newer). Nothing was installed."; return 1; }
-  [ "$(macos_major)" -ge 15 ] 2>/dev/null || { echo "This Mac needs macOS 15 or newer. Nothing was installed. Update macOS (System Settings, General, Software Update), then run setup again."; return 1; }
+  # .tools/venv, not .tools/run: a failed final check removes .tools/run,
+  # and a kit with one failed check must not be told to update macOS.
+  local need=26; [ -d "${REELS:-}/.tools/venv" ] && need=15
+  [ "$(macos_major)" -ge "$need" ] 2>/dev/null || { echo "This Mac needs macOS $need or newer. Nothing was installed. Update macOS (System Settings, General, Software Update), then run setup again."; return 1; }
 }
 # Written before anything can stop setup, so a Mac that setup refuses still
 # keeps other folders' instructions out. Needs Apple's python3, which exists
@@ -522,6 +589,8 @@ mac_fits || exit 1
 # Check this Mac before installing anything: everything the install relies on
 # that setup cannot put right by itself, as one list, so nobody finds out
 # twenty minutes in. Installs and changes nothing. Exit 6 with the list.
+PYTHON_FREE_GB=4
+HOME_FREE_GB=4
 NET_HOSTS='github.com raw.githubusercontent.com ghcr.io formulae.brew.sh pypi.org files.pythonhosted.org huggingface.co ffmpeg.org registry.npmjs.org claude.ai'
 # Free space the way Finder counts it: with what macOS frees on demand (files
 # kept in iCloud, old backups). df leaves that out and can read far too low.
@@ -541,7 +610,7 @@ node_found() { fresh 'printf "\n"; whence -p node' 2>/dev/null | tail -n 1; }
 node_major() { fresh "node -p 'process.versions.node.split(\".\")[0]'" 2>/dev/null | tail -n 1; }
 pre_dir=''
 preflight() {
-  local todo=() folder home gb hb out pair cmd formula path major prefix host bad='' n
+  local todo=() folder home gb hb combined_gb out pair cmd formula path major prefix host bad='' n
   local synced="The Reels folder is inside a folder that syncs to the cloud (iCloud, Dropbox, Google Drive or OneDrive). The tools are about 35,000 files and must not sync. Move the Reels folder to your home folder, open it there in Claude and say install."
   folder="$(cd "$REELS" && pwd -P)" || folder="$REELS"
   home="$(cd "$HOME" && pwd -P)" || home="$HOME"
@@ -554,10 +623,11 @@ preflight() {
   if [ ! -d "$folder/.tools" ]; then # before a first install; a stopped one has used most of it already
     gb="$(free_gb "$folder")"; hb="$(free_gb "$HOME")"
     if [ "$(disk_of "$folder")" = "$(disk_of "$HOME")" ]; then
-      [ "${gb:-99}" -ge 6 ] || todo+=("This Mac has $gb GB of free space and the install needs about 6 GB. Free up space (empty the Trash, delete old downloads or videos), then run setup again.")
+      combined_gb=$((PYTHON_FREE_GB + HOME_FREE_GB))
+      [ "${gb:-99}" -ge "$combined_gb" ] || todo+=("This Mac has $gb GB of free space and the install needs about $combined_gb GB. Free up space (empty the Trash, delete old downloads or videos), then run setup again.")
     else
-      [ "${gb:-99}" -ge 3 ] || todo+=("The disk the Reels folder is on has $gb GB of free space and the tools need about 3 GB there. Free up space on it, then run setup again.")
-      [ "${hb:-99}" -ge 4 ] || todo+=("This Mac's own disk has $hb GB of free space and the install needs about 4 GB there. Free up space (empty the Trash, delete old downloads or videos), then run setup again.")
+      [ "${gb:-99}" -ge "$PYTHON_FREE_GB" ] || todo+=("The disk the Reels folder is on has $gb GB of free space and the tools need about $PYTHON_FREE_GB GB there. Free up space on it, then run setup again.")
+      [ "${hb:-99}" -ge "$HOME_FREE_GB" ] || todo+=("This Mac's own disk has $hb GB of free space and the install needs about $HOME_FREE_GB GB there. Free up space (empty the Trash, delete old downloads or videos), then run setup again.")
     fi
   fi
   if ! have_clt || ! have_brew; then
@@ -784,27 +854,46 @@ uv_list="$(uv python list 3.12.13 --only-downloads --no-config 2>/dev/null)" &&
 }
 brew list --versions libvidstab >/dev/null 2>&1 || brew_install libvidstab || exit 1
 has pkg-config || brew_install pkgconf || exit 1
-python_tools_ok() {
-  [ -x "$TOOLS/venv/bin/python" ] && [ -f "$TOOLS/venv/pyvenv.cfg" ] || return 1
-  local home python_root test
-  home="$(sed -n 's/^home[[:space:]]*=[[:space:]]*//p' "$TOOLS/venv/pyvenv.cfg")"
-  home="$(cd "$home" 2>/dev/null && pwd -P)" || return 1
-  python_root="$(cd "$TOOLS/python" 2>/dev/null && pwd -P)" || return 1
-  case "$home" in "$python_root/"*) ;; *) return 1 ;; esac
-  for test in "$scene_test" "$auto_test" "$color_test" "$rembg_test" "$demucs_test" "$librosa_test"; do
-    video_ok "$test" "$RUN" packages || return 1
-  done
+python_tools_build() { # builds the pinned set beside the old one and swaps it in only once it passes
+  local new="$TOOLS/venv.new" gb
+  rm -rf "$TOOLS/venv.old" || { [ "${PY_OLD_REMOVE_REPORTED:-0}" = 1 ] || echo "The old Python video tools copy could not be removed."; return 1; }
+  rm -rf "$new"
+  uv venv --help --no-config 2>/dev/null | grep -q -- --relocatable || { echo "uv on this Mac is too old for the Python video tools."; return 1; }
+  gb="$(free_gb "$TOOLS")"; case "$gb" in ''|*[!0-9]*) gb=0 ;; esac; [ "$gb" -ge "$PYTHON_FREE_GB" ] || { echo "Not enough free space to install or update the Python video tools ($PYTHON_FREE_GB GB needed)."; return 1; }
+  uv venv --no-config --relocatable --python 3.12.13 "$new" &&
+    VIRTUAL_ENV="$new" uv pip install --no-config --exclude-newer "$PY_EXCLUDE_NEWER" "${PY_PINS[@]}" || {
+      rm -rf "$new"; echo "Python video tools install failed."; return 1; }
+  if [ ! -x "$new/bin/auto-editor" ] ||
+    [ "$(shasum -a 256 "$new/bin/auto-editor" 2>/dev/null | cut -d ' ' -f 1)" != "$AUTO_SHA" ]; then
+    rm -rf "$new"; echo "Auto-Editor check failed."; return 1
+  fi
+  if [ -e "$TOOLS/venv" ]; then mv "$TOOLS/venv" "$TOOLS/venv.old" || { rm -rf "$new"; return 1; }; fi
+  mv "$new" "$TOOLS/venv" || {
+    rm -rf "$new"
+    if [ -e "$TOOLS/venv.old" ]; then mv "$TOOLS/venv.old" "$TOOLS/venv" || return 2; fi
+    return 1
+  }
+  if python_tools_ok && python_tools_current "$TOOLS" && video_ok "$auto_test" "$RUN" packages; then
+    rm -rf "$TOOLS/venv.old" || echo "The old Python video tools copy could not be removed."
+    return 0
+  fi
+  echo "Python video tools check failed."
+  rm -rf "$TOOLS/venv" || return 2
+  if [ -e "$TOOLS/venv.old" ]; then mv "$TOOLS/venv.old" "$TOOLS/venv" || return 2; fi
+  return 1
 }
+# Remove a build left unfinished by a stopped setup.
+rm -rf "$TOOLS/venv.new"
 if ! python_tools_ok; then
-  uv venv --no-config --clear --python 3.12.13 "$TOOLS/venv" &&
-    VIRTUAL_ENV="$TOOLS/venv" uv pip install --no-config --exclude-newer 2026-11-13T00:00:00Z 'scenedetect==0.7.3' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==29.3.1' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.87' || {
-      echo "Python video tools install failed. Run setup again."; exit 1; }
-  auto_dir="$("$TOOLS/venv/bin/python" -c 'import auto_editor,os;print(os.path.dirname(auto_editor.__file__))')" || { echo "Auto-Editor package check failed. Run setup again."; exit 1; }
-  auto_bin="$auto_dir/bin/auto-editor"
-  mkdir -p "$(dirname "$auto_bin")" || { echo "Could not create the Auto-Editor folder. Run setup again."; exit 1; }
-  fetch_pinned https://github.com/WyattBlue/auto-editor/releases/download/29.3.1/auto-editor-macos-arm64 "$AUTO_SHA" "$auto_bin" Auto-Editor || exit 1
-  chmod 755 "$auto_bin" && python_tools_ok || { echo "Python video tools check failed. Run setup again."; exit 1; }
-fi
+  python_tools_build || { echo "Run setup again."; exit 1; }
+elif ! python_tools_current "$TOOLS"; then
+  # A kit whose tools work keeps them when the new set cannot be made.
+  python_tools_build || {
+    result=$?
+    [ "$result" -ne 2 ] || { echo "Could not restore the Python video tools. Run setup again."; exit 1; }
+    echo "The Python video tools could not be updated. The versions on this Mac stay until setup runs again."
+  }
+fi # python tools
 rembg_model="$TOOLS/models/models/isnet-general-use/isnet-general-use.onnx"
 if ! video_ok "$rembg_test" "$RUN"; then
   mkdir -p "$(dirname "$rembg_model")" || { echo "Could not create the rembg model folder. Run setup again."; exit 1; }
@@ -898,7 +987,7 @@ if ! video_ok "$esrgan_test" "$RUN"; then
 fi
 publish_video_tools() {
   local test
-  for test in "$scene_test" "$auto_test" "$vidstab_test" "$color_test" "$rembg_test" "$rife_test" "$esrgan_test" "$demucs_test" "$librosa_test"; do
+  for test in "$scene_test" "$auto_working" "$vidstab_test" "$color_test" "$rembg_test" "$rife_test" "$esrgan_test" "$demucs_test" "$librosa_test"; do
     video_ok "$test" "$RUN" || { rm -f "$TOOLS/run"; echo "Video tools final check failed. Run setup again."; return 1; }
   done
   mv -f "$RUN" "$TOOLS/run" || { echo "Could not install the video tools launcher. Run setup again."; return 1; }
@@ -908,6 +997,9 @@ publish_video_tools || exit 1
 # Never stops setup: without it clips stay as filmed until a later run.
 video_ok "$grade_test" "$TOOLS/run" >/dev/null ||
   echo "The grading tool could not be built. Reels stay ungraded until it works: run setup again."
+# Never stops setup: a kit without it only cannot save videos from links.
+REELS_DIR="$REELS" "$TOOLS/run" bash "$KIT/tools/fetch-video.sh" --update || :
+rm -rf "$TOOLS/cache"
 
 # Palmier Pro: the editor with a live preview. Its own installer file is
 # downloaded, checked against the pinned hash and Palmier's signature, then
