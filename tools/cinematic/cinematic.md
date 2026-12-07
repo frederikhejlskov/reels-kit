@@ -242,6 +242,12 @@ keep the best of each kind.
 ## Colour
 
 - One look across the whole reel, from "Cinematic look".
+- "Every clip" below means the creator's footage clips. A cutout gets
+  its source clip's table at the same strength. In Palmier, grade a
+  cover still as a clip and use its table on the cover cutout too, as
+  `tools/effects/effects.md` says. Graphics and the wall's other reels
+  never get a grade or the film look. Match the source clip's film look
+  on its cutout or cover still too.
 - Grade every clip first, as in step 6 of "Editing in
   Palmier Pro". Then build the look on the opening clip with the film-look
   recipes in `.tools/palmier-skills/skills/color-grading/SKILL.md`, and

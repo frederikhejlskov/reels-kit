@@ -5,6 +5,7 @@
   keyframes.py whip-in [<end scale>]   first 6 frames of the shot arriving
   keyframes.py whip-through <clip frames> [<scale>]  both ends of a shot
   keyframes.py wipe <start frame>      30-frame before/after wipe
+  keyframes.py wall   shot into the centre of a 3x3 wall, tiles pop in
 
 Prints one JSON line per property: {"property": ..., "keyframes": [...]}.
 Wipe lines also have a "clip" key identifying the target clip.
@@ -21,6 +22,7 @@ SHIFT = 0.08  # how far the shot travels, as a part of the frame width
 BLUR = 50.0   # px of blur at the fastest point
 WIPE = 30     # frames
 LINE = 0.00185  # half of a 4 px line on a 1080 px frame
+WALL = 12  # frames the shot takes to shrink into the centre tile
 
 
 def r4(x):
@@ -109,8 +111,17 @@ def ease_in_out(t):
     return 4 * t ** 3 if t < 0.5 else 1 - (-2 * t + 2) ** 3 / 2
 
 
+def wall():
+    a = [1 - (1 - k / WALL) ** 3 for k in range(WALL + 1)]
+    emit("position", range(WALL + 1), [(x / 3, x / 3) for x in a], "centre")
+    emit("scale", range(WALL + 1), [(1 - 2 * x / 3, 1 - 2 * x / 3) for x in a], "centre")
+    for i in range(1, 9):
+        print(json.dumps({"clip": "tile%d" % i, "property": "opacity",
+                          "keyframes": [[0, 0.0, "hold"], [WALL + i, 1.0, "hold"]]}))
+
+
 def main(argv):
-    usage = "Usage: keyframes.py whip-out <clip frames> [<start scale>] | whip-in [<end scale>] | whip-through <clip frames> [<scale>] | wipe <start frame>"
+    usage = "Usage: keyframes.py whip-out <clip frames> [<start scale>] | whip-in [<end scale>] | whip-through <clip frames> [<scale>] | wipe <start frame> | wall"
     if not argv:
         print(usage)
         return 2
@@ -147,6 +158,8 @@ def main(argv):
             emit("crop", frames, [(0.0, x, 0.0, 0.0) for x in e], "top")
             emit("position", range(WIPE + 1),
                  [(1 - x - LINE, 0.0) for x in e], "line")
+        elif kind == "wall" and not args:
+            wall()
         else:
             print(usage)
             return 2

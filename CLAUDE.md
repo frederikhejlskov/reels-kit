@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v33 -->
+<!-- reels-kit instructions v34 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -982,6 +982,18 @@ separate projects.
      `design.md` says `Punch-in: no`.
    - Between shots of different places or moments, offer a whip pan.
    - For a before and after (a grade, a room, a look), offer the wipe.
+   - When the reel opens on them on camera with room above the head,
+     offer the title behind the head.
+   - For a big moment or a reel about them, offer the magazine cover.
+   - When they talk about their own reels or page,
+     offer the wall of reels, made from their own reels.
+   - When the reel explains a clip (a screen recording, a reel of
+     theirs), offer pause and explain.
+   - When they name an app, product, brand or tool,
+     offer its logo label.
+   - When they name an open-source project on GitHub,
+     offer its repo card.
+   - When they show or say a prompt they type, offer the prompt bar.
    - Captions in the style `design.md` names. When it names none, offer
      once the active-word style (the word being spoken on a box) and save
      the answer as `Captions: active word` or `Captions: plain`.
@@ -1113,9 +1125,11 @@ One reel, after the edit plan has its yes:
    cannot steady a clip: for a shaky clip with a yes for vid.stab,
    steady the `-sdr.mp4` copy and import the result.
 3. Cut. `create_timeline`, then `add_clips` with the source ranges of
-   the plan. Use `detect_beats` for cuts on music and `detect_scenes`
-   for shots in b-roll. Then make the plan's punch-ins, whip pans and
-   wipes as `tools/effects/effects.md` says.
+   the plan. After the first `add_clips` on a new timeline, call
+   `set_project_settings` with projectId, timelineId, width 1080 and
+   height 1920. Use `detect_beats` for cuts on music and `detect_scenes`
+   for shots in b-roll. Then make every effect in the plan as
+   `tools/effects/effects.md` says.
 4. Speech. Cut talking clips from the times in the kit's transcript.
    For captions, write the kept lines at their timeline times to
    `reels/<reel>/captions.srt`, `import_media` that file, then
@@ -1130,8 +1144,15 @@ One reel, after the edit plan has its yes:
 6. Grade with the kit's grading tool, never by eye. It makes each
    clip's grade from the clip's own picture (Apple's auto enhance,
    mixed on daylight with a model trained on photos graded by
-   experts) and saves it as a colour table Palmier loads. No value
-   in it is chosen by you.
+   experts). The tool already makes the grade at half strength. Load its
+   colour table into Palmier as it is. On dusk and night clips it changes
+   brightness only and keeps the filmed colour. No value in it is chosen
+   by you.
+   A cutout gets its source clip's table at the same strength. Grade a
+   cover still as a clip: use its source scene's table when it shares
+   one, otherwise make its own from its before frame. Use that same
+   table on the cover cutout, as `tools/effects/effects.md` says.
+   Graphics and the wall's other reels never get a grade or the film look.
    - Before any grade, run `inspect_color` on every clip with the
      image path `reels/<reel>/work/grade/<clipId>-before`. For a clip
      that runs over ten seconds on the timeline, save two more frames
@@ -1344,6 +1365,10 @@ the reel is graded as a copy before it goes into the
 project, with the same grading tool and the same rules as step 6 of
 "Editing in Palmier Pro". `<clip>` is the clip as it would go in: its
 `-sdr` copy when it was filmed in HDR.
+In HyperFrames, cutouts and stills come from exactly the file the
+piece's video element plays. Set `--start` to its `data-media-start`
+plus any offset into the piece. They get no table of their own.
+Graphics and the wall's other reels never get a grade or the film look.
 
 ```sh
 .tools/run mkdir -p "reels/<reel>/work/grade"
@@ -1363,9 +1388,10 @@ project, with the same grading tool and the same rules as step 6 of
 Use the `-graded` copy in the project; the last command replaces an
 earlier one. Grade one clip at a time, never two at once: every clip
 uses the same `.tools/grade.cube`. Clips of one scene share one
-table, a dusk or night clip the tool calls daylight gets the word
-`dusk`, and a weaker grade or a change the creator names follows step
-6: for weaker, make the table again with `strength=0.6` (or the
+table, named after the scene's first clip. A dusk or night clip the tool
+calls daylight gets the word `dusk`. A weaker grade or a change the
+creator names follows step 6: for weaker, make the table again with
+`strength=0.6` (or the
 strength wanted) as the last word. Check any change on top with
 `tools/grade-check.py`, on the same frame of the graded copy before
 and after the change.

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"line1","type":"string","label":"Line 1","default":"Text behind"},
+  {"id":"line2","type":"string","label":"Line 2","default":"your head"},
+  {"id":"color","type":"color","label":"Colour","default":"#F4F4F2"},
+  {"id":"font","type":"string","label":"Font","default":""}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+/*__FONTFACE__*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { width: 100%; height: 100%; position: relative; background: transparent; }
+.line { position: absolute; left: 0; width: 1080px; text-align: center; font-weight: 700; line-height: 1; }
+.line span { display: inline-block; transform: translateY(-50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <div id="l1" class="line clip" style="top:__Y1__px" data-start="0" data-duration="__DURATION__" data-track-index="0"><span></span></div>
+  <div id="l2" class="line clip" style="top:__Y2__px" data-start="0" data-duration="__DURATION__" data-track-index="1"><span></span></div>
+</div>
+<script>
+  async function build() {
+    const V = window.__hyperframes.getVariables();
+    const family = (V.font ? '"' + V.font + '", ' : '') + '"Helvetica Neue", Helvetica, Arial, sans-serif';
+    for (const [id, text] of [["l1", V.line1], ["l2", V.line2]]) {
+      const el = document.getElementById(id), span = el.querySelector("span");
+      el.style.fontFamily = family; el.style.color = V.color; el.style.fontSize = "__SIZE__px";
+      span.textContent = text || "";
+      if (!text) el.style.display = "none";
+    }
+    await document.fonts.ready;
+    for (const id of ["l1", "l2"]) {
+      const el = document.getElementById(id), span = el.querySelector("span");
+      let size = __SIZE__;
+      while (span.scrollWidth > 1000 && size > 20) { size -= 2; el.style.fontSize = size + "px"; }
+    }
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#l1", { opacity: 0, y: 38.4 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 0);
+    tl.fromTo("#l2", { opacity: 0, y: 38.4 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 0.1333);
+    window.__timelines["main"] = tl;
+    tl.seek(0);
+  }
+  build();
+</script>
+</body>
+</html>

@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v33 -->'
+MARKER='<!-- reels-kit instructions v34 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -45,8 +45,8 @@ INSTAGRAM_MARKETPLACE='Jakeschincariol/instagram-agent-skill#d03c56bb598be770c60
 HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#d0472870e7be9813b95e80baaecff6f37f725693'
 # Palmier Pro is downloaded from Palmier's own release page, never copied
 # from this kit, and must be signed by Palmier, Inc. and notarized by Apple.
-PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v0.12.1/PalmierPro.dmg
-PALMIER_SHA=05d96a0130a5da21ee40fbc0591f3a7eb1746c841fde32769948c0d839e40789
+PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v1.0.0/PalmierPro.dmg
+PALMIER_SHA=3f5e1e2860a1592c01d3fea8c5ef2c54b6f5b71d58e5d66e98194b918de73d3b
 PALMIER_TEAM=MMFLRC7562
 PALMIER_SKILLS=040e82ffab6f616aec5d1ed4541a1d0260a95613
 macos_major() { local v; v="$(sw_vers -productVersion 2>/dev/null)"; echo "${v%%.*}"; }
@@ -114,10 +114,10 @@ video_line() {
 
 # The Python video tools, exactly these versions. Setup compares an
 # installed kit with them and swaps in this set when they differ.
-PY_PINS=('scenedetect==0.7.3' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.11.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.89')
+PY_PINS=('scenedetect==0.7.4' 'fonttools==4.69.1' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.11.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.89')
 # The upload cutoff is midnight UTC. Raise it to a date after each new
 # version's upload, or the new pin cannot install.
-PY_EXCLUDE_NEWER=2026-12-05T00:00:00Z
+PY_EXCLUDE_NEWER=2026-12-06T00:00:00Z
 AUTO_VERSION="$(printf '%s\n' "${PY_PINS[@]}" | sed -n 's/^auto-editor==//p')"
 python_tools_current() { # python_tools_current <tools dir>: each pinned package, and the Auto-Editor binary, at the pin
   local pin name got p
@@ -997,6 +997,9 @@ publish_video_tools || exit 1
 # Never stops setup: without it clips stay as filmed until a later run.
 video_ok "$grade_test" "$TOOLS/run" >/dev/null ||
   echo "The grading tool could not be built. Reels stay ungraded until it works: run setup again."
+# Never stops setup: without it the effects that cut the person out wait.
+"$TOOLS/run" python "$REELS/tools/effects/cutout.py" --check >/dev/null 2>&1 ||
+  echo "The cutout tool could not be built. Effects that cut you out wait until setup runs again."
 # Never stops setup: a kit without it only cannot save videos from links.
 REELS_DIR="$REELS" "$TOOLS/run" bash "$KIT/tools/fetch-video.sh" --update || :
 rm -rf "$TOOLS/cache"

@@ -1,18 +1,28 @@
-reels-kit 33
-notes Paste links to reels, TikToks, YouTube videos or cloud files, and Claude saves them. New effects: punch-in jump cuts, whip pans, captions that light up each word, before and after wipes. Tools now stay on the versions this kit is tested with.
-cf879e32a7f4f842a7e9d5f737b9e4d30ab24cc4e7fd096a91a401b08e1b45c9  CLAUDE.md
+reels-kit 34
+notes New effects: your title behind your head, a magazine cover, a wall of your reels, pause and explain, logo labels, GitHub repo cards and a typing prompt bar. Colour grades keep skin looking natural.
+6c545fbab245c50a229c419ac8ad3049f36ffe5599e532cf4afd16dfc4d7f3f6  CLAUDE.md
 9c7066b97ed3523c837e54a9acb3b0c9b570c9f5a602c1d2dc9fec2cbf49a9d8  README.md
-90466f2de2291eb032915f9d49ca72ca4b475c3fc0e3bf1ad580cb3d8f5aef0a  setup.sh
-e8afaa52177a0ddfe8d4e8b3f8f129ceff4f9d9f4e79d9af7e4cd6e414a32894  tools/cinematic/cinematic.md
+ff729c2e9a756cf29da2b12387f6dd376bfcda6654a5b36e3bcde500999cc48e  setup.sh
+69080d8becd4720883db2cae99ed20fd5ff67cd872cd2dafe38bbcf472c35835  tools/cinematic/cinematic.md
 60a3b055c813e4fda9841d0007502b97840cf6ae9caeada88c3878cf9e5065d8  tools/cinematic/fetch.sh
 661af7bbb5f6675dd7e6924bffb1551638963ac7ad96093c173135673cd2e689  tools/cinematic/measure.sh
 75d6651d24ed2ffcf83bf78cc1c8484558f4dce61ad4900571b4747b1cd52439  tools/cinematic/video-list.js
-a3cef986e71f14f9632343716729efff58219dcf8eca0c6dcc2b386351dcafa9  tools/effects/effects.md
-41727a0935d80056d85314c6c4f7df75714ea0c963e0d8ad8b930ce3700f616a  tools/effects/keyframes.py
+30d1f48efe1f50373dd40b1c1b4a5f15451ddfbb07409e664a8765b60e88a3f1  tools/effects/cutout.py
+9a2f4d665baf16e4bdb6e9990b1b9f7a2c4350761969d925ff7d5c0a8ac7900e  tools/effects/cutout.swift
+0fccac179628b980030ef6174f7b47ad20721f3f8b924b26f072ea06d5d60ed1  tools/effects/effects.md
+cfabffda27e85784cadaee5d958d64227b17d92537441ea367bec9158df8555e  tools/effects/graphic.py
+ac9f5bffbde9df08c6ebc363d3ee45e495035af3a07da67249cc99d8cbedcdb3  tools/effects/graphics/cover-back.html
+aa8269a810930dca3dd877cd7d1ccaae468c24d6842d32e8c685ac04271da480  tools/effects/graphics/cover-front.html
+087f82af2f68a4c7741712bdb3bd167c70984d1650e7b6fa0641823293746729  tools/effects/graphics/label.html
+95f7d2867eed2c72270f6013bdb7875e8a5e3eda8ac270c72412ad29b439002b  tools/effects/graphics/prompt.html
+dd3e394dc73b16ce0e31b1f8ee2aec02514e9d27b16edb377794e285a3039113  tools/effects/graphics/repo-card.html
+80fe2b53d01968df064d5dc4bdcdcd429aa8d4768d94963d3ef6ba79b538316a  tools/effects/graphics/title.html
+0796569669d592c5ae1b5d8db6c467d4ae63885e9def665e6229fb12296d2552  tools/effects/graphics/window.html
+5d6a72cb2ad67dc5e46ea338aa5b130a7a082aa56dd59f84cef120283455b90a  tools/effects/keyframes.py
 66f97ad86246542003b8e2cf45043497cc3b620b2a2e45ff303f207eb34002eb  tools/effects/word-captions.py
 60b39120b9f97c595466d788daebd90868431124816cc0958db3c2d8cfd64839  tools/fetch-video.sh
 24f93454e155f25bcd3abf8209d6daaaabe89fed2495a635bfe6b9c818acf88b  tools/grade-check.py
-7f760640232f128a88917d4120527e1be6767ae791b962e62af06ef9c8ab322f  tools/grade/auto-grade.py
+13158680ead397bd9802bb7b1d702185f80fe2ca7b60e620b654019efdea4b14  tools/grade/auto-grade.py
 adc17f68deed8aa16eae92e572b5ca2733fc144947ae3f8e2abb1fce1e671bec  tools/grade/enhance.swift
 c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4  tools/grade/model/LICENSE
 c1bb2bc4b7239c1a7e96159f5923123ba796b1fceb0b8c3132b423ea825b821a  tools/grade/model/LUTs.pth

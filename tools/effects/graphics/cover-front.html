@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"left","type":"string","label":"Left line","default":"Big news"},
+  {"id":"right","type":"string","label":"Right line","default":"Inside"},
+  {"id":"barcode","type":"string","label":"Barcode","default":"000000"},
+  {"id":"font","type":"string","label":"Font","default":""}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+/*__FONTFACE__*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { width: 100%; height: 100%; position: relative; background: transparent; }
+#frame { position: absolute; inset: 40px; border: 6px solid #C9A227; }
+.cover-line { position: absolute; top: __LINE_TOP__px; max-width: 420px; font-size: 46px; font-weight: 800; text-transform: uppercase; color: white; line-height: 1.05; text-shadow: 0 2px 12px rgba(0,0,0,.45); overflow-wrap: anywhere; }
+#left { left: 80px; }
+#right { right: 80px; text-align: right; }
+#barcode { position: absolute; left: 80px; bottom: 200px; width: 240px; height: 130px; padding: 12px; background: white; color: black; }
+#bars { height: 90px; display: flex; justify-content: space-between; align-items: stretch; }
+#bars div { background: black; flex: none; }
+#digits { height: 18px; font-size: 18px; line-height: 18px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <div id="frame" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0"></div>
+  <div id="left" class="cover-line clip" data-start="0" data-duration="__DURATION__" data-track-index="1"></div>
+  <div id="right" class="cover-line clip" data-start="0" data-duration="__DURATION__" data-track-index="2"></div>
+  <div id="barcode" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="3"><div id="bars"></div><div id="digits"></div></div>
+</div>
+<script>
+  const V = window.__hyperframes.getVariables();
+  const family = (V.font ? '"' + V.font + '", ' : '') + '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  for (const id of ["left", "right"]) {
+    const el = document.getElementById(id);
+    el.style.fontFamily = family;
+    el.textContent = V[id] || "";
+    if (!V[id]) el.style.display = "none";
+  }
+  const code = V.barcode || "000000";
+  const bars = document.getElementById("bars");
+  for (let i = 0; i < 44; i++) {
+    const bar = document.createElement("div");
+    bar.style.width = (1 + code.charCodeAt(i % code.length) % 4) + "px";
+    bar.style.marginRight = (code.charCodeAt((i + 1) % code.length) % 2) + "px";
+    bars.appendChild(bar);
+  }
+  const digits = document.getElementById("digits");
+  digits.style.fontFamily = 'monospace';
+  digits.textContent = Array.from(code, c => c.charCodeAt(0)).join("").slice(0, 20);
+  const tl = gsap.timeline({ paused: true });
+  for (const [id, at] of [["#frame", __FRAME_AT__], ["#left", __LEFT_AT__], ["#right", __RIGHT_AT__], ["#barcode", __BARCODE_AT__]]) {
+    tl.fromTo(id, { opacity: 0, y: 38.4 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, at);
+  }
+  window.__timelines["main"] = tl;
+  tl.seek(0);
+</script>
+</body>
+</html>

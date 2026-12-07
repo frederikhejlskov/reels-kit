@@ -7,11 +7,12 @@
 Each frame is a picture of the clip with no grade (several frames of one
 clip, or one of each clip in a scene). Daylight gets half Apple's auto
 enhance and half a model trained on photos graded by experts; dusk and
-night get Apple's alone, because the model brightens them into day. Add
-the word dusk for a sunset, dusk or night clip that the first line calls
-daylight. strength under 1 gives a weaker grade (0 changes nothing). No
-value is chosen by eye. --check proves the tool works on
-this Mac. Run it with the kit's Python (.tools/run python).
+night get Apple's alone, because the model brightens them into day. The
+tool already makes the grade at half strength; dusk and night change
+brightness only and keep the filmed colour. Add the word dusk for a sunset, dusk or night
+clip that the first line calls daylight. strength under 1 gives a weaker
+grade (0 changes nothing). No value is chosen by eye. --check proves the
+tool works on this Mac. Run it with the kit's Python (.tools/run python).
 """
 import os, subprocess, sys, tempfile
 
@@ -19,6 +20,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.join(HERE, "..", "..", ".tools")
 DARK = 0.25  # frames darker than this on average: dusk or night (as grade-check.py)
 SIZE = 33  # points per side of the table that is written
+# Half strength was picked from side-by-sides on real frames, 2026-12-07:
+# the full grade made skin colour look too saturated.
+PICKED_STRENGTH = 0.5
+LUMA = (0.2126, 0.7152, 0.0722)
 # Core Image reads these tags as video and writes plain sRGB, which deepens
 # the dark half on top of Apple's enhance (32 of 255 comes out 20). That is on
 # purpose: it is the picture chosen by eye in the side-by-side this grade
@@ -47,6 +52,18 @@ def enhancer():
             "Could not build the grading tool (it needs Apple's command line tools; run setup.sh)")
         os.replace(part, out)
     return out
+
+
+def brightness_only(identity, blended):
+    """Keep the input colour ratio while applying the blended brightness."""
+    import torch
+    coeff = torch.tensor(LUMA, dtype=identity.dtype, device=identity.device)[:, None, None, None]
+    yi = (identity * coeff).sum(0)
+    yo = (blended * coeff).sum(0)
+    scale = yo / yi.clamp(min=1e-4)
+    # Cap the scale before multiplying, so no channel is clipped on its own.
+    scale = torch.minimum(scale, 1 / identity.amax(0).clamp(min=1e-4))
+    return torch.where(yi[None] < 1e-4, blended, identity * scale[None])
 
 
 def table(frames, dusk=False, strength=1.0):
@@ -92,7 +109,7 @@ def table(frames, dusk=False, strength=1.0):
             run([tool, png, ident, out], "Apple's enhance failed on %s" % frame)
             apple.append(np.asarray(Image.open(out).convert("RGB"), dtype=np.float32) / 255)
             px = np.asarray(Image.open(png).convert("RGB"), dtype=np.float32) / 255
-            luma.append(float((px.reshape(-1, 3).mean(0) * (0.2126, 0.7152, 0.0722)).sum()))
+            luma.append(float((px.reshape(-1, 3).mean(0) * LUMA).sum()))
             with torch.no_grad():
                 weights.append(net(torch.from_numpy(px).permute(2, 0, 1)[None]).squeeze())
     dark = dusk or sum(luma) / len(luma) < DARK
@@ -104,7 +121,12 @@ def table(frames, dusk=False, strength=1.0):
     if not dark:
         w = torch.stack(weights).mean(0)
         a = 0.5 * a + 0.5 * sum(w[i] * luts[i] for i in range(3))
-    a = strength * a.clamp(0, 1) + (1 - strength) * torch.stack(((r + 1) / 2, (g + 1) / 2, (b + 1) / 2))
+    identity = torch.stack(((r + 1) / 2, (g + 1) / 2, (b + 1) / 2))
+    amount = strength * PICKED_STRENGTH
+    a = amount * a.clamp(0, 1) + (1 - amount) * identity
+    if dark:
+        # Per-channel curves multiply skin colour; brightness only was picked.
+        a = brightness_only(identity, a)
     return a.permute(1, 2, 3, 0).numpy(), dark, sum(luma) / len(luma)
 
 

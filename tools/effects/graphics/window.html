@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[{"id":"font","type":"string","label":"Font","default":""}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+/*__FONTFACE__*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { width: 100%; height: 100%; position: relative; background: transparent; }
+#win { position: absolute; left: 43.2px; top: 76.8px; width: 583.2px; height: calc(583.2px * __H__ / __W__); transform-origin: 0 0; border-radius: 24px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+#win video, #win img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+#tc { position: absolute; right: 16px; bottom: 16px; color: white; background: rgba(0,0,0,.55); padding: 4px 12px; border-radius: 999px; font-size: 30px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <div id="win">
+    <video id="v1" class="clip" src="assets/clip.mp4" data-start="0" data-duration="__F__" data-media-start="0" data-track-index="0" __AUDIO_ATTR__ playsinline></video>
+    <img id="still" class="clip" src="assets/still.png" data-start="__F__" data-duration="__STILL_DUR__" data-track-index="0" />
+    <video id="v2" class="clip" src="assets/clip.mp4" data-start="__V2_START__" data-duration="__A__" data-media-start="__F__" data-track-index="0" __AUDIO_ATTR__ playsinline></video>
+    <div id="tc" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="1"></div>
+  </div>
+  <audio id="click" class="clip" src="assets/click.wav" data-start="__F__" data-duration="0.1" data-track-index="2"></audio>
+</div>
+<script>
+const V = window.__hyperframes.getVariables();
+document.getElementById("tc").style.fontFamily = (V.font ? '"' + V.font + '", ' : '') + '"Helvetica Neue", Helvetica, Arial, sans-serif';
+const mmss = value => {
+  const n = Math.floor(value);
+  return String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+};
+const tl = gsap.timeline({ paused: true });
+const big = {left: 43.2, top: 76.8, width: 583.2, height: 583.2 * __H__ / __W__};
+const small = {left: 43.2, top: (1920 - 259.2 * __H__ / __W__) / 2, width: 259.2, height: 259.2 * __H__ / __W__};
+tl.to("#win", {...small, duration: 0.4, ease: "power2.out"}, __F__ + 0.3333);
+tl.to("#win", {...big, duration: 0.4, ease: "power2.out"}, __F__ + __T__);
+tl.set("#tc", {textContent: mmss(__TC0__)}, 0);
+for (let s = Math.floor(__TC0__) + 1 - __TC0__; s < __F__; s += 1) {
+  tl.set("#tc", {textContent: mmss(__TC0__ + s)}, s);
+}
+tl.set("#tc", {textContent: mmss(__TC0__ + __F__)}, __F__);
+for (let s = Math.floor(__TC0__ + __F__) + 1 - (__TC0__ + __F__); s < __A__; s += 1) {
+  tl.set("#tc", {textContent: mmss(__TC0__ + __F__ + s)}, __V2_START__ + s);
+}
+window.__timelines["main"] = tl;
+tl.seek(0);
+</script>
+</body>
+</html>

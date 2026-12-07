@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"name","type":"string","label":"Name","default":"Name"},
+  {"id":"logo","type":"string","label":"Logo","default":""},
+  {"id":"font","type":"string","label":"Font","default":""}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+/*__FONTFACE__*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { width: 100%; height: 100%; position: relative; background: transparent; }
+#row { position: absolute; top: 1180.8px; left: 50%; width: max-content; display: flex; align-items: center; gap: 24px; }
+#center { transform: translate(-50%, -50%); }
+#logo { width: 110px; height: 110px; border-radius: 24px; object-fit: cover; flex: none; }
+#name-wrap { overflow: hidden; }
+#name { display: inline-block; white-space: nowrap; color: white; font-size: 92px; font-weight: 700; line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <div id="row" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0"><div id="center" style="display:flex;align-items:center;gap:24px"><img id="logo" alt="" /><div id="name-wrap"><span id="name"></span></div></div></div>
+</div>
+<script>
+  const V = window.__hyperframes.getVariables();
+  const name = document.getElementById("name");
+  name.style.fontFamily = (V.font ? '"' + V.font + '", ' : '') + '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  name.textContent = V.name || "";
+  document.getElementById("logo").src = V.logo || "";
+  (async () => {
+    await document.fonts.ready;
+    let size = 92;
+    while (name.scrollWidth > 760 && size > 20) { size -= 2; name.style.fontSize = size + "px"; }
+    const nameW = document.getElementById("name-wrap").offsetWidth;
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#row", { opacity: 0, x: (nameW + 24) / 2, y: 38.4 }, { opacity: 1, x: (nameW + 24) / 2, y: 0, duration: 0.4, ease: "power2.out" }, 0);
+    tl.fromTo("#name", { xPercent: -100 }, { xPercent: 0, duration: 0.4, ease: "power2.out" }, 0.4);
+    tl.to("#row", { x: 0, duration: 0.4, ease: "power2.out" }, 0.4);
+    tl.to("#row", { opacity: 0, duration: 0.2 }, __DURATION__ - 0.2);
+    window.__timelines["main"] = tl;
+    tl.seek(0);
+  })();
+</script>
+</body>
+</html>

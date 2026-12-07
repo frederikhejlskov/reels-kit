@@ -19,12 +19,79 @@ variable is set on the video. Use no timers or onUpdate callbacks.
 Run `lint` and fix every error before rendering. Look at the
 render and use `snapshot --at <times>` to inspect effect frames.
 
+## Cutouts and graphics
+
+The effects below use two tools, run from the Reels folder. Graphics
+are full-frame 1080x1920 clips. Cutouts keep the clip's shape, at most
+1080 pixels wide, and take the piece's transform.
+Palmier gets `.mov` files and HyperFrames gets `.webm` files.
+
+- `tools/effects/cutout.py` cuts the person out with the Mac's own
+  person detection. On an HDR clip, cut its `-sdr.mp4` copy. It answers
+  `NO PERSON` when no one is in the shot: say so and drop the effect.
+- `tools/effects/graphic.py` makes each graphic with its animation in
+  it. `<plugin root>` is the HyperFrames plugin root. Pass the fonts and
+  accent colour `design.md` names: `'font=<name>'`, and for a brand font
+  file in `setup/brand` also `'font_file=<path>'`. Pass `color=` for
+  title or cover-back, `accent=` for prompt. When the font in `design.md`
+  is missing, say so. If it says the font is not installed, offer to
+  install it as in "Every session" in `CLAUDE.md`, or pass its file
+  with `font_file`. For a `.ttc` brand font, pass its installed name.
+  Text comes from their words.
+  Every graphic needs internet while it renders: templates load GSAP.
+  If offline, tell the creator the graphic needs internet to render.
+  If a render fails, read the error and inspect the kept work folder
+  `<out stem>.graphic`, then delete that folder and try again. The tool
+  refuses to run while that folder exists.
+
+Put every `key=value` with creator text in single quotes. Write each
+`'` inside that value as `'\''`. Single-quote paths too.
+
+Cut a cutout from exactly the file the piece under it uses. In Palmier,
+`--start` is its first source frame divided by that file's frame rate.
+In HyperFrames, use exactly the file its video element plays and set
+`--start` to that element's `data-media-start` plus any offset into the
+piece. A time past the end or zero `--seconds` is a usage error (exit 2);
+exit 3 means no person.
+
+In Palmier, when a piece gets a title or cover cutout and its clip is
+HDR, import and use its `-sdr.mp4` copy for that piece too.
+
+In Palmier, `import_media` each file and place it with `add_clips` and
+no trackId at the frame it starts: each call makes a new top track,
+so add the layers bottom to top. A graphic keeps scale 1 and position
+0. A cutout copies the piece under it: the same scale, position and
+crop, and the same keyframe rows for a punch-in or a whip. At the
+grade (step 6 of "Editing in Palmier Pro"), load the table of the clip
+a cutout came from on that cutout too, with the same strength. For a
+cover still and its cutout, follow the magazine cover steps below.
+Match any film look on the source clip too.
+Never grade a graphic.
+
+In HyperFrames, cut from exactly the file the piece's video element plays.
+Set `--start` to that element's `data-media-start` plus any offset into
+the piece. This can be the joined talking track made from graded footage.
+Copy every graphic `.webm`, cutout and still made in `work/` into the
+project's `assets/` before use. Put a
+cutout `.webm` in its own untimed full-frame wrapper above the title.
+Make every `tl.set`, `tl.to` and `tl.fromTo` on the video wrapper on
+the cutout wrapper too, with the same values and times, so both move
+together. During a whip, when the cutout runs up to the cut, run the
+whip's `media-treatment` on its video too, then set the same blur
+variable on the cutout video as on the clip video at the same times.
+Put a graphic `.webm` in its own full-frame wrapper. Set CSS `z-index`
+on the wrappers, not the inner videos, for their bottom-to-top order;
+`data-track-index` sets only the editing lane, not the paint order.
+Each is a muted video with its own id, `data-start`, `data-duration`
+and `data-media-start`, except a window with sound.
+
 ## Punch-in on jump cuts
 
 For cuts inside one talking take, punch in on every other piece by
 default. `Punch-in: no` in `design.md` turns this off.
 
-Palmier: split the take with `split_clips` using trackIndex and frames.
+Palmier: split the take with `split_clips` using trackId and frames.
+Get the stable trackId from `get_timeline`.
 On each punched piece, make two `set_keyframes` calls, adding projectId,
 timelineId and clipId to each:
 
@@ -65,8 +132,8 @@ Run it once for each, replacing the selector with its video id. Never
 run it on other videos:
 
 ```sh
-node "<plugin root>/skills/hyperframes/scripts/plugin-cli.mjs" \
-  media-treatment --selector "#<video id>" \
+node '<plugin root>/skills/hyperframes/scripts/plugin-cli.mjs' \
+  media-treatment --selector '#<video id>' \
   --grading '{"effects":{"blur":0.45}}' --apply --json
 ```
 
@@ -146,7 +213,7 @@ component code, retain its Apache 2.0 licence notice. Inspect word starts.
 Offer for a grade, a room, a look, or another before and after.
 
 Palmier: put the after clip on a lower track and the same span of before
-on top. `add_clips` with no trackIndex creates a new top
+on top. `add_clips` with no trackId creates a new top
 track. Make the white line image:
 
 ```sh
@@ -154,7 +221,7 @@ track. Make the white line image:
   -frames:v 1 reels/<reel>/work/wipe-line.png
 ```
 
-Import it and use `add_clips` with no trackIndex to put it on its own
+Import it and use `add_clips` with no trackId to put it on its own
 new top track at the wipe's timeline frame, with endFrame equal to
 start plus 31. Palmier sizes the line; no scale row is
 needed. Run `keyframes.py wipe <start>` with the wipe start relative to
@@ -178,6 +245,225 @@ tl.fromTo(line, {x: 1078}, {x: -2, duration: 1,
 
 The after video appears from the right, with the line moving right to
 left. Inspect the start, middle and end frames, including the seam.
+
+## Text behind the head
+
+Before offering, measure three stills at the start, middle and last
+frame of the title's span. Map each time to the source piece under it.
+Run this for each still, with a different output name and source time:
+
+```sh
+.tools/run mkdir -p 'reels/<reel>/work'
+.tools/run python tools/effects/cutout.py '<clip>' \
+  'reels/<reel>/work/<name>-title-test-<k>.png' --at <t>
+```
+
+`<t>` is the still's own source second and `<k>` is 1, 2 or 3. These
+plan-time stills are only for measuring `top`. Read all three.
+For each punched piece (scale 1.15, position -0.075), use
+`1.15 * top - 0.075` as the on-screen top; otherwise use `top`. Offer
+the title only when all three on-screen tops are between 0.12 and 0.6,
+inclusive, and the highest and lowest differ by at most 0.08. If a
+still has no person, or either check fails, offer a plain title. The
+title is two short lines from their words. Set `<y>` to the second
+still's on-screen top minus 0.02, rounded to 3
+decimals. Cut the span the title shows, then make the title:
+
+```sh
+.tools/run python tools/effects/cutout.py '<clip>' \
+  'reels/<reel>/work/<name>-cutout.mov' --start <s> --seconds <n>
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' title \
+  'reels/<reel>/work/<name>-title.mov' 'line1=<line>' 'line2=<line>' \
+  y=<y> duration=<n>
+```
+
+`<s>` is the piece's source in-point in seconds and `<n>` how long the
+title shows. Use `.webm` for both in HyperFrames.
+
+Palmier: layers bottom to top: the clip, the title, the cutout, all
+starting at the same timeline frame. HyperFrames: the clip's video, then
+the title, then the cutout, all with the same `data-start`. Use separate
+wrappers and CSS `z-index` for this order; mirror the video wrapper's
+motion on the cutout wrapper as above. When the title spans a cut, make
+one cutout per piece under it, using that piece's source in-point and
+timeline start. Give each cutout the same motion as its piece: its
+keyframe rows in Palmier, or its wrapper's tweens in HyperFrames.
+Look at a frame in each piece: the head must cover part of the letters.
+
+## Magazine cover
+
+For a big moment or a reel about the creator, before offering, measure
+one still at the chosen source second. The cover stays on that frozen
+frame. Make the work folder first with `mkdir -p 'reels/<reel>/work'`.
+Read `top`. On a punched piece, use `1.15 * top - 0.075` as the
+on-screen top; otherwise use `top`. Offer the cover only when the
+on-screen top is between 0.12 and 0.6, inclusive. If the still has no
+person, do not offer the cover. Set `<y>` to the on-screen top, so the
+lower half of the masthead sits behind the head. The masthead is their
+page or brand name;
+the cover lines are two short lines from their words. Each part comes
+in on a stressed word: use its time from the transcript, counted from
+the cover's start.
+
+```sh
+.tools/run python tools/effects/cutout.py '<clip>' \
+  'reels/<reel>/work/<name>-cover.png' --at <s>
+```
+
+The plan-time still is only for measuring `top`. At edit time, make
+the cover still and cutout picture from the source clip at the chosen
+second, using its `-sdr.mp4` copy when it is HDR. In Palmier, grade the
+still in step 6 as a clip. When its source clip belongs to a scene that
+shares a table, use that scene's table; otherwise make its own from its
+before frame. Load that same table on the cutout picture.
+If `top` is in range, make the graphics:
+
+```sh
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  cover-back 'reels/<reel>/work/<name>-masthead.mov' \
+  'masthead=<brand>' y=<y> at=<t> duration=<n>
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  cover-front 'reels/<reel>/work/<name>-cover-front.mov' \
+  'left=<line>' 'right=<line>' 'barcode=<brand>' y=<y> frame_at=<t> \
+  left_at=<t> right_at=<t> barcode_at=<t> duration=<n>
+```
+
+`<s>` is the source second of the cover frame. The edit-time cutout
+command also writes `<name>-cover-still.png`, the same frame in full. Palmier:
+layers bottom to top: the still, the masthead, the cutout picture,
+the cover front, each lasting `<n>` seconds.
+HyperFrames: the same order, the still and the cutout as images, with
+CSS `z-index` setting the order.
+Look at a frame: the masthead must sit behind the head.
+
+## Wall of reels
+
+Offer when the creator talks about their own reels or page and has at
+least eight reels of their own. With fewer, ask whether to repeat tiles
+or skip the wall. The other
+eight tiles are their own reels: best reels, or links to their reels
+saved with `tools/fetch-video.sh`. Another page's reels are footage the
+kit's default leaves out (see "Defaults" in `CLAUDE.md`).
+
+Palmier: split the talking piece where the wall starts and where it
+ends. That piece is never punched in. `add_clips` each of the eight
+reels at that span, one per new track. Set `includeAudio:false` in each
+reel's `add_clips` entry. Then `apply_layout` with
+`grid_3x3`, no motion, and
+`clipIds`: the talking piece in `r2c2`, the reels in the other slots in
+reading order. Run:
+
+```sh
+.tools/run python tools/effects/keyframes.py wall
+```
+
+Send each line with `set_keyframes`: `centre` is the talking piece,
+`tile1` to `tile8` are the reels in `r1c1`, `r1c2`, `r1c3`, `r2c1`,
+`r2c3`, `r3c1`, `r3c2`, `r3c3`. Remove the `clip` key before each call.
+
+HyperFrames: nine untimed wrappers in a 3x3 grid of 360x640 cells. The
+talking piece's wrapper starts full frame; let `wall` be its selector
+and `start` and `end` the wall's start and end. The wall's talking
+piece is never punched in:
+
+```js
+tl.fromTo(wall, {x: 0, y: 0, scale: 1}, {x: 360, y: 640,
+  scale: 1 / 3, duration: 0.4, ease: "power2.out",
+  transformOrigin: "0 0", immediateRender: false}, start);
+tl.set(wall, {x: 0, y: 0, scale: 1,
+  transformOrigin: "50% 50%"}, end);
+```
+
+Write the reset before the next piece's punch-in `tl.set` at the same
+time, so the punch-in is set after the reset.
+
+Cut each tile reel to the wall's span into the project's `assets/`.
+Each tile video's `data-start` is the wall's start. Each reel's wrapper
+`i` (1 to 8) starts hidden: `tl.set(tile,
+{opacity: 1}, start + 0.4 + i / 30)`. Reels are muted. Set each
+tile video's `data-duration` so its `data-start` plus duration is `end`.
+
+## Pause and explain
+
+Offer when the reel explains a clip: a screen recording, a reel of
+theirs. The clip plays in a window, freezes with a click while the
+creator talks, then grows back and plays on.
+
+For either editor, grade the window clip only if it is the creator's
+raw camera footage, as in "A grade without Palmier Pro" in `CLAUDE.md`.
+For HDR, grade its `-sdr.mp4` copy. Cut raw footage from its
+`-graded.mp4` copy. A screen recording or finished reel goes in as it is,
+without grading. Cut the part that plays into the work folder:
+
+```sh
+.tools/run ffmpeg -y -ss <s> -t <n> -i '<clip>' \
+  -c:v h264_videotoolbox -b:v 20M -c:a aac \
+  'reels/<reel>/work/<name>-explain.mp4'
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  window 'reels/<reel>/work/<name>-window.mov' \
+  'video=reels/<reel>/work/<name>-explain.mp4' freeze=<f> \
+  talk=<t> after=<a> tc_start=<s> sound=<on|off>
+```
+
+`<f>` is the second of the cut part it freezes at, `<t>` how long the
+creator talks from the freeze until it grows back (from the
+transcript), at least 0.8 seconds; `<a>` how long it plays after.
+Use `sound=off` when the creator talks over the play parts, and `sound=on`
+when the clip's sound is the point. The default is on; a silent clip stays
+muted either way.
+The cut length `<n>` must cover `<f>` plus `<a>`. Palmier: one new top track
+over the talking footage, starting where the click should land minus
+`<f>`. HyperFrames: the `.webm` over the talking video, not muted,
+with `data-has-audio="true"`.
+
+## Logo label
+
+Offer when the creator names an app, product, brand or tool. The logo
+is a file they give, or, on their yes, the icon from that brand's own
+website (open the site in the browser and save its
+`apple-touch-icon`, or the largest icon it links, with `curl` into
+`reels/<reel>/work/`). Show the logo in the plan. Use a `.png`, `.jpg`,
+`.jpeg`, `.webp` or `.svg`; if the only icon is `.ico` or another type,
+convert it with `sips -s format png '<icon>' --out '<logo>.png'`.
+
+```sh
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  label 'reels/<reel>/work/<name>-label.mov' 'name=<app>' \
+  'logo=<logo file>' duration=<n>
+```
+
+Start it at the timeline frame the name is said; `<n>` is 2 seconds
+unless the plan says otherwise.
+
+## Repo card
+
+Offer when the creator names an open-source project on GitHub. Find
+its `owner/name` on GitHub and check it in the plan.
+
+```sh
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  repo-card 'reels/<reel>/work/<name>-repo.mov' 'repo=<owner/name>' \
+  duration=<n>
+```
+
+`REPO NOT FOUND` means the name is wrong: look again. `NO INTERNET` or
+a GitHub limit: say so and leave the card out of this reel.
+
+## Prompt bar
+
+Offer when the creator shows or says a prompt they type. Use their
+exact prompt. Over 140 characters, ask whether to raise the limit or shorten
+it; pass `max_chars=<number>` for the chosen limit. If the bar says it
+cannot fit the text in four lines, ask them to shorten it. Every prompt
+in a reel uses the same bar.
+
+```sh
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  prompt 'reels/<reel>/work/<name>-prompt.mov' 'text=<prompt>' \
+  duration=<n>
+```
+
+When it answers with a shortest duration, use that or a shorter prompt.
 
 ## Moody look
 

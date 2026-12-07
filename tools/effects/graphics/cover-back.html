@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-composition-variables='[
+  {"id":"masthead","type":"string","label":"Masthead","default":"REELS"},
+  {"id":"font","type":"string","label":"Font","default":""},
+  {"id":"color","type":"color","label":"Colour","default":"#F3EBDD"}]'>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<style>
+/*__FONTFACE__*/
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+#root { width: 100%; height: 100%; position: relative; background: transparent; }
+#masthead { position: absolute; left: 0; top: __Y1__px; width: 1080px; text-align: center; font-weight: 700; line-height: 1; letter-spacing: .02em; }
+#masthead span { display: inline-block; transform: translateY(-50%); white-space: nowrap; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <div id="masthead" class="clip" data-start="0" data-duration="__DURATION__" data-track-index="0"><span></span></div>
+</div>
+<script>
+  async function build() {
+    const V = window.__hyperframes.getVariables();
+    const el = document.getElementById("masthead"), span = el.querySelector("span");
+    el.style.fontFamily = (V.font ? '"' + V.font + '", ' : '') + 'Didot, Helvetica, Arial, sans-serif';
+    el.style.color = V.color; el.style.fontSize = "360px";
+    span.textContent = V.masthead || "";
+    await document.fonts.ready;
+    let size = 360;
+    while (span.scrollWidth > 980 && size > 20) { size -= 2; el.style.fontSize = size + "px"; }
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#masthead", { opacity: 0, y: 38.4 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, __AT__);
+    window.__timelines["main"] = tl;
+    tl.seek(0);
+  }
+  build();
+</script>
+</body>
+</html>
