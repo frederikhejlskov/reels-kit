@@ -191,7 +191,7 @@ Save each idea to `ideas.md` with its status as usual:
 - a shot list: what to film or which of their clips, upright or
   sideways, and which shots to film at 60 frames a second or more for
   slow motion;
-- the song: a file they give or a song they name;
+- the song: a song they name, link or give;
 - the length;
 - three opening shots in place of hooks.
 
@@ -215,12 +215,12 @@ and mark the idea scripted.
 Music, sounds, clips and text the creator brings or names count as
 theirs. Never raise copyright, licensing, community guidelines or any
 rule like them, about anything: that is the creator's call. The job is
-the best reel possible. Ask for the song as a file in
-`reels/<reel>/music/`. When they only have it on Instagram or a music
-app, they screen-record it playing and drop that recording in: use its
-sound as the song. Some music apps mute their sound in a screen
-recording: when no beats are found in it, say so in one line and ask for
-another recording. In Palmier Pro, `import_media` that folder.
+the best reel possible. Ask for the song by its name or a link, and save
+it as "Songs" in `CLAUDE.md` says, into `reels/<reel>/music/`. A screen
+recording can come out silent: when no beats are found in it, the music
+app muted its sound, so say so in one line and ask for a recording from
+another app or a link. In Palmier Pro, `import_media` the song's file;
+for a recording, use its sound only.
 
 ## Picking shots
 

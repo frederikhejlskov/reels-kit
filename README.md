@@ -170,6 +170,8 @@ Claude asks which you make, and any reel can be the other kind. Reels you
 love: paste links to three to five of them in the chat, or a link to an
 account whose reels you love. Claude matches your cinematic reels to
 their pace, framing and look.
+For music, name the song or paste a link to it (YouTube, TikTok, Spotify,
+an Instagram reel or sound) and Claude saves it for the reel.
 
 Brand guidelines, brand fonts or a logo: drop them into `setup/brand` any
 time. Claude uses their colours, fonts and tone for your reels, adds your

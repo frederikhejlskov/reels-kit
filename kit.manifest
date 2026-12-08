@@ -1,17 +1,18 @@
-reels-kit 35
-notes Reference reels now show how they cut and tell the story, seven meme sounds, trial reels with a posting plan and results, optional posting through Instagram's API, and sharper text behind your head. Saving a reel through the browser now always keeps the reel you linked.
-abb17ed93d772b1a3344a27b72771be77dacc8ae624350bc7393c2ad05675fdd  CLAUDE.md
-3ca82ee756fba57285a907dfb662e2990156596cabbd006d5b0968c0f73995ae  README.md
-12b2d9635a18a98a0753e2088eab2f8ee0424d247082182c12133bdab912aec1  setup.sh
-e3ef5af780ad4c7b70022be8bdd21533751b8748745e094f4123d77f56a3a674  tools/cinematic/cinematic.md
-836a8876da1c425f480944d6ac4631e28449ac67d925d37649042cf53f8663ee  tools/cinematic/fetch.sh
+reels-kit 36
+notes Name a song or paste a link to it (YouTube, TikTok, Spotify, Apple Music, an Instagram reel or sound) and Claude saves its sound for your reel, no downloading needed. Tools updated to their newest tested versions.
+7ec499ffe2149ec463a4925b8f63f51753587cfb9a60bd2a03461abff182c090  CLAUDE.md
+f7a8b093e2590a34d66d45fbe07f908fe404e7455f27217db4e8a8b17011e767  README.md
+e45675efd58868446df3b731c1bfbde2394de3fe2cd9c6799ae2f91dbec24c33  setup.sh
+11eae3cb7114210e4c5001aca5ba57a6223de3697642fe5ff7358db644e71e3d  tools/cinematic/cinematic.md
+d2d045dcd8404ea7215aa2d6bb95d3db074ca8d4ab1c2af845743ac91bb1805e  tools/cinematic/fetch.sh
 661af7bbb5f6675dd7e6924bffb1551638963ac7ad96093c173135673cd2e689  tools/cinematic/measure.sh
 a186c46386e7afa2193df8303efe2d8d66709177ed38d81125b4f06890b4b43d  tools/cinematic/rhythm.py
+04c5f5989ef95cc33fce4aba54f7c45f02b0d4ac92f61ff28541c66890b9910c  tools/cinematic/sound-list.js
 5e6bc88410d888533c4cd83c1d823c2db3b60bb4642e7ae89db5cb8ee535f52f  tools/cinematic/video-list.js
 19acae6338e7142b68bbc4d6db59b973e6997497313f0a65583ef504dc276c45  tools/effects/cutout.py
 fb1e17b42ccd1bb6a11a394c57d14dea295010f4d0cec1f62868d04e6874aa65  tools/effects/cutout.swift
 257cf52c72de4d19d410b2f5c27be0785866e21ae34e65a8ed3281ae14165fac  tools/effects/effects.md
-9c9e2acf41bd7c5e1b346eccf38de713979f3a9593e66482eb9116b5ace1e216  tools/effects/graphic.py
+784f041ba9387142b5c69afd4762f041177ab2490199eabe412c272a5978fe46  tools/effects/graphic.py
 ac9f5bffbde9df08c6ebc363d3ee45e495035af3a07da67249cc99d8cbedcdb3  tools/effects/graphics/cover-back.html
 aa8269a810930dca3dd877cd7d1ccaae468c24d6842d32e8c685ac04271da480  tools/effects/graphics/cover-front.html
 087f82af2f68a4c7741712bdb3bd167c70984d1650e7b6fa0641823293746729  tools/effects/graphics/label.html
@@ -22,7 +23,7 @@ dd3e394dc73b16ce0e31b1f8ee2aec02514e9d27b16edb377794e285a3039113  tools/effects/
 5d6a72cb2ad67dc5e46ea338aa5b130a7a082aa56dd59f84cef120283455b90a  tools/effects/keyframes.py
 b2efedf8c2ad0a07cec2b406840481a1d887eaff0ba4c8ca52e39007dd38b0b6  tools/effects/matte.py
 66f97ad86246542003b8e2cf45043497cc3b620b2a2e45ff303f207eb34002eb  tools/effects/word-captions.py
-60b39120b9f97c595466d788daebd90868431124816cc0958db3c2d8cfd64839  tools/fetch-video.sh
+553a77e05c74aeafd2b737ac66e6188c087117b1179fb0f35357d413f232ea3e  tools/fetch-video.sh
 24f93454e155f25bcd3abf8209d6daaaabe89fed2495a635bfe6b9c818acf88b  tools/grade-check.py
 13158680ead397bd9802bb7b1d702185f80fe2ca7b60e620b654019efdea4b14  tools/grade/auto-grade.py
 adc17f68deed8aa16eae92e572b5ca2733fc144947ae3f8e2abb1fce1e671bec  tools/grade/enhance.swift

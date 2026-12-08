@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v35 -->'
+MARKER='<!-- reels-kit instructions v36 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -42,11 +42,11 @@ line() { # line "<name>" "<zsh test>"
 }
 # The same tests are used during setup and in a new login shell.
 INSTAGRAM_MARKETPLACE='Jakeschincariol/instagram-agent-skill#d03c56bb598be770c60b201f94237e5d1a4268a6'
-HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#8c543af46cfe78d747d5a628c88549eb94ee019c'
+HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#06dfdbda34a8132b4062b17ec05f5689b6abd5b4'
 # Palmier Pro is downloaded from Palmier's own release page, never copied
 # from this kit, and must be signed by Palmier, Inc. and notarized by Apple.
-PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v1.0.0/PalmierPro.dmg
-PALMIER_SHA=3f5e1e2860a1592c01d3fea8c5ef2c54b6f5b71d58e5d66e98194b918de73d3b
+PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v1.0.1/PalmierPro.dmg
+PALMIER_SHA=24ab40e57092873f211dc103319f5dfee5c33307aed9f05d9ec101c052755d44
 PALMIER_TEAM=MMFLRC7562
 PALMIER_SKILLS=040e82ffab6f616aec5d1ed4541a1d0260a95613
 macos_major() { local v; v="$(sw_vers -productVersion 2>/dev/null)"; echo "${v%%.*}"; }
@@ -73,7 +73,7 @@ palmier_drop() { # palmier_drop <work>: unmount, then remove the folder only onc
   [ -d "$1/mnt/PalmierPro.app" ] || rm -rf "$1"
 }
 palmier_skills_ok() { [ "$(cat "$REELS/.tools/palmier-skills/.commit" 2>/dev/null)" = "$PALMIER_SKILLS" ] && [ -f "$REELS/.tools/palmier-skills/skills/color-grading/SKILL.md" ]; }
-AUTO_SHA=36aa3e4365e2bfad20b8b42a403639833b72d577ebf3753c3ae4b44e42ef19f1
+AUTO_SHA=371bb3877fc4c72551f36c4e7f839d0575176d152ee54971cf9802af25f41ff6
 DEMUCS_SHA=d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd
 DEMUCS_YAML_SHA=239c445d0b14454d541ad8bd9bb271c9e536d267e8a4625208744cbb2e7bb66c
 DEMUCS_REV=cbc8a9b1a87023b7fd74e7b3412e6321c0eab003
@@ -114,10 +114,10 @@ video_line() {
 
 # The Python video tools, exactly these versions. Setup compares an
 # installed kit with them and swaps in this set when they differ.
-PY_PINS=('scenedetect==0.7.4' 'fonttools==4.69.1' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.11.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.89')
+PY_PINS=('scenedetect==0.7.4' 'fonttools==4.69.1' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.12.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.89')
 # The upload cutoff is midnight UTC. Raise it to a date after each new
 # version's upload, or the new pin cannot install.
-PY_EXCLUDE_NEWER=2026-12-06T00:00:00Z
+PY_EXCLUDE_NEWER=2026-12-08T00:00:00Z
 MATTE_PINS=('torch==2.15.0' 'torchvision==0.29.2' 'opencv-python-headless==5.1.0.95' 'numpy==2.5.5' 'Pillow==13.0.0' 'hydra-core==1.3.8' 'omegaconf==2.3.1' 'einops==0.8.2' 'easydict==1.15' 'imageio==2.38.2' 'tqdm==4.70.1' 'huggingface-hub==2.6.0')
 MATTE_COMMIT=0079197acd6d16a741f71558809c06c586c579e0
 MATTE_SHA=5e9821e4087231427376b437c85bb6e072b41e582314f06fd524f75bc4af5914

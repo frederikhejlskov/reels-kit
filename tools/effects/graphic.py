@@ -40,7 +40,7 @@ NUMBER_RANGES["tc_start"] = (0, 86400)
 NUMBER_RANGES["max_chars"] = (0, 1000000)
 
 
-# HyperFrames 0.10.18's documented bundled families. Other names must be
+# HyperFrames 0.10.23's documented bundled families. Other names must be
 # installed, since its network font lookup may fail open to a fallback.
 HF_FONTS = {x.casefold() for x in ("Inter", "Montserrat", "Outfit", "Nunito",
     "Oswald", "League Gothic", "Archivo Black", "Space Mono", "IBM Plex Mono",
