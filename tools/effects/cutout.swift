@@ -1,6 +1,6 @@
 // cutout [--test-half] [--prores] <in .mp4|.mov|.png> <out .mov|.png>
 // Apple Vision foreground instances and person segmentation. Video out: HEVC with alpha (or ProRes
-// 4444 with --prores), person opaque, background clear, same size and
+// 4444 with --prores, used for both editors), person opaque, background clear, same size and
 // frame times, no audio. Picture out: PNG with alpha. Exit 3 when no frame
 // holds a person. --test-half (tests only) keeps the left half below the
 // top quarter and clears the rest, with no Vision call.
@@ -16,6 +16,8 @@ func fail(_ m: String, _ code: Int32 = 1) -> Never {
 }
 
 var args = Array(CommandLine.arguments.dropFirst())
+let alphaPipe = args.first == "--alpha-pipe"
+if alphaPipe { args.removeFirst() }
 let testHalf = args.first == "--test-half"
 if testHalf { args.removeFirst() }
 let prores = args.first == "--prores"
@@ -166,6 +168,8 @@ Task { track = try? await asset.loadTracks(withMediaType: .video).first; sem.sig
 sem.wait()
 guard let vt = track else { fail("no video track") }
 let w = Int(vt.naturalSize.width), h = Int(vt.naturalSize.height)
+let timeScale = vt.naturalTimeScale
+guard timeScale > 0 else { fail("invalid video time scale") }
 guard let reader = try? AVAssetReader(asset: asset) else { fail("cannot read") }
 let rout = AVAssetReaderTrackOutput(track: vt, outputSettings: [
   kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
@@ -175,6 +179,7 @@ let part = outURL.deletingLastPathComponent()
   .appendingPathComponent(".\(outURL.lastPathComponent).partial.mov")
 try? FileManager.default.removeItem(at: part)
 guard let writer = try? AVAssetWriter(outputURL: part, fileType: .mov) else { fail("cannot write") }
+writer.movieTimeScale = timeScale
 var settings: [String: Any] = [
   AVVideoWidthKey: w, AVVideoHeightKey: h,
   AVVideoColorPropertiesKey: [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
@@ -190,6 +195,7 @@ if prores {
     AVVideoAverageBitRateKey: 20_000_000]
 }
 let win = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+win.mediaTimeScale = timeScale
 win.expectsMediaDataInRealTime = false
 let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: win,
   sourcePixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -203,7 +209,37 @@ while let sb = rout.copyNextSampleBuffer() {
   guard let px = CMSampleBufferGetImageBuffer(sb) else { return }
   let pts = CMSampleBufferGetPresentationTimeStamp(sb)
   if !started { writer.startSession(atSourceTime: pts); started = true }
-  let (img, person) = cut(CIImage(cvPixelBuffer: px), px)
+  let img: CIImage
+  let person: Bool
+  if alphaPipe {
+    // Read one alpha plane per video frame. The input samples retain their PTS.
+    let need = w * h
+    var bytes = Data()
+    while bytes.count < need {
+      let chunk = FileHandle.standardInput.readData(ofLength: need - bytes.count)
+      if chunk.isEmpty { fail("matte ended before the video") }
+      bytes.append(chunk)
+    }
+    var plane: CVPixelBuffer?
+    guard CVPixelBufferCreate(nil, w, h, kCVPixelFormatType_OneComponent8,
+      [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &plane) == kCVReturnSuccess,
+      let mask = plane else { fail("no mask buffer") }
+    CVPixelBufferLockBaseAddress(mask, [])
+    guard let base = CVPixelBufferGetBaseAddress(mask) else { fail("no mask pixels") }
+    let stride = CVPixelBufferGetBytesPerRow(mask)
+    bytes.withUnsafeBytes { raw in
+      guard let source = raw.baseAddress else { return }
+      for y in 0..<h { memcpy(base.advanced(by: y * stride), source.advanced(by: y * w), w) }
+    }
+    CVPixelBufferUnlockBaseAddress(mask, [])
+    let original = CIImage(cvPixelBuffer: px)
+    img = original.applyingFilter("CIBlendWithMask", parameters: [
+      kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: original.extent),
+      kCIInputMaskImageKey: CIImage(cvPixelBuffer: mask)])
+    person = true
+  } else {
+    (img, person) = cut(CIImage(cvPixelBuffer: px), px)
+  }
   if person { found += 1 }
   while !win.isReadyForMoreMediaData { usleep(1000) }
   var ob: CVPixelBuffer?
@@ -215,6 +251,7 @@ while let sb = rout.copyNextSampleBuffer() {
   frames += 1
   }
 }
+if alphaPipe && !FileHandle.standardInput.readData(ofLength: 1).isEmpty { fail("matte has extra frames") }
 guard reader.status == .completed else {
   writer.cancelWriting()
   try? FileManager.default.removeItem(at: part)

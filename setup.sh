@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v34 -->'
+MARKER='<!-- reels-kit instructions v35 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -42,7 +42,7 @@ line() { # line "<name>" "<zsh test>"
 }
 # The same tests are used during setup and in a new login shell.
 INSTAGRAM_MARKETPLACE='Jakeschincariol/instagram-agent-skill#d03c56bb598be770c60b201f94237e5d1a4268a6'
-HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#d0472870e7be9813b95e80baaecff6f37f725693'
+HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#8c543af46cfe78d747d5a628c88549eb94ee019c'
 # Palmier Pro is downloaded from Palmier's own release page, never copied
 # from this kit, and must be signed by Palmier, Inc. and notarized by Apple.
 PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v1.0.0/PalmierPro.dmg
@@ -118,6 +118,28 @@ PY_PINS=('scenedetect==0.7.4' 'fonttools==4.69.1' 'color-matcher==0.6.0' 'libros
 # The upload cutoff is midnight UTC. Raise it to a date after each new
 # version's upload, or the new pin cannot install.
 PY_EXCLUDE_NEWER=2026-12-06T00:00:00Z
+MATTE_PINS=('torch==2.15.0' 'torchvision==0.29.2' 'opencv-python-headless==5.1.0.95' 'numpy==2.5.5' 'Pillow==13.0.0' 'hydra-core==1.3.8' 'omegaconf==2.3.1' 'einops==0.8.2' 'easydict==1.15' 'imageio==2.38.2' 'tqdm==4.70.1' 'huggingface-hub==2.6.0')
+MATTE_COMMIT=0079197acd6d16a741f71558809c06c586c579e0
+MATTE_SHA=5e9821e4087231427376b437c85bb6e072b41e582314f06fd524f75bc4af5914
+matte_test() { # matte_test <venv> <weights>
+  local pin name got output status
+  [ -x "$1/bin/python" ] && [ -f "$2" ] || { echo "Cutout Python or weights missing." >&2; return 1; }
+  [ "$(shasum -a 256 "$2" 2>/dev/null | cut -d ' ' -f 1)" = "$MATTE_SHA" ] || { echo "Cutout weights hash did not match." >&2; return 1; }
+  for pin in "${MATTE_PINS[@]}"; do
+    name="${pin%%==*}"
+    got="$("$1/bin/python" -c 'import importlib.metadata as m,sys; print(m.version(sys.argv[1]))' "$name" 2>/dev/null)" || { echo "Cutout package $name missing." >&2; return 1; }
+    [ "$got" = "${pin##*==}" ] || { echo "Cutout package $name version did not match." >&2; return 1; }
+  done
+  [ "$(cat "$1/src/MATANYONE2_COMMIT" 2>/dev/null)" = "$MATTE_COMMIT" ] || { echo "Cutout source commit did not match." >&2; return 1; }
+  status=0
+  output="$(REELS_MATTE_WEIGHTS="$2" "$1/bin/python" "$REELS/tools/effects/matte.py" --check)" || status=$?
+  printf '%s\n' "$output"
+  if [ "$status" -ne 0 ] || [ "$output" != OK ]; then
+    echo "Cutout model check failed: expected OK (exit $status)." >&2
+    return 1
+  fi
+}
+
 AUTO_VERSION="$(printf '%s\n' "${PY_PINS[@]}" | sed -n 's/^auto-editor==//p')"
 python_tools_current() { # python_tools_current <tools dir>: each pinned package, and the Auto-Editor binary, at the pin
   local pin name got p
@@ -261,6 +283,8 @@ check() {
     # LATER, never MISS: a kit without it still makes reels, ungraded.
     if video_ok "$grade_test" "$REELS/.tools/run" >/dev/null; then echo "OK    Grading tool"
     else echo "LATER Grading tool: it could not be built; run setup.sh to try again"; fi
+    if matte_test "$REELS/.tools/matte" "$REELS/.tools/models/matanyone2.pth" >/dev/null 2>&1; then echo "OK    Cutout tool"
+    else echo "LATER Cutout tool: not installed yet; run setup.sh to try again"; fi
     if video_ok "$ytdlp_test" "$REELS/.tools/run" >/dev/null; then echo "OK    Download tool"
     else echo "LATER Download tool: not installed yet; run setup.sh to try again"; fi
   fi
@@ -434,6 +458,18 @@ if [ -d "$REELS/.tools/venv.old" ]; then
     rm -f "$RUN"
   else
     mv "$TOOLS/venv.old" "$TOOLS/venv" || { echo "Could not restore the Python video tools. Run setup again."; exit 1; }
+  fi
+fi
+
+# Recover the previous cutout tool before preflight can stop setup.
+if [ -d "$REELS/.tools/matte.old" ] || [ -e "$REELS/.tools/models/matanyone2.pth.old" ]; then
+  TOOLS="$REELS/.tools"
+  if matte_test "$TOOLS/matte" "$TOOLS/models/matanyone2.pth" >/dev/null 2>&1; then
+    rm -rf "$TOOLS/matte.old"
+    rm -f "$TOOLS/models/matanyone2.pth.old"
+  else
+    if [ -e "$TOOLS/models/matanyone2.pth.old" ]; then mv -f "$TOOLS/models/matanyone2.pth.old" "$TOOLS/models/matanyone2.pth"; fi
+    if [ -d "$TOOLS/matte.old" ]; then rm -rf "$TOOLS/matte" && mv "$TOOLS/matte.old" "$TOOLS/matte"; fi
   fi
 fi
 
@@ -994,12 +1030,54 @@ publish_video_tools() {
   rm -rf "$TOOLS/cache"
 }
 publish_video_tools || exit 1
+# Keep the old matte if a download, build or check fails.
+matte_build() {
+  local new="$TOOLS/matte.new" weights="$TOOLS/models/matanyone2.pth" partial="$TOOLS/models/matanyone2.pth.partial" work site
+  mkdir -p "$TOOLS/models" || return 1
+  rm -rf "$new" || return 1
+  if [ ! -f "$weights" ] || [ "$(shasum -a 256 "$weights" | cut -d ' ' -f 1)" != "$MATTE_SHA" ]; then
+    fetch_pinned "${REELS_MATTE_URL:-https://github.com/pq-yang/MatAnyone2/releases/download/v1.0.0/matanyone2.pth}" "$MATTE_SHA" "$partial" Cutout || return 1
+  else
+    partial="$weights"
+  fi
+  work="$(mktemp -d "$TOOLS/matte-source.XXXXXX")" || return 1
+  uv venv --no-config --relocatable --python 3.12.13 "$new" &&
+    VIRTUAL_ENV="$new" uv pip install --no-config --exclude-newer "$PY_EXCLUDE_NEWER" "${MATTE_PINS[@]}" &&
+    (cd "$work" && git init -q && git fetch --depth 1 https://github.com/pq-yang/MatAnyone2 "$MATTE_COMMIT" &&
+      git checkout -q FETCH_HEAD && { [ "$(git rev-parse HEAD)" = "$MATTE_COMMIT" ] || { echo "Cutout source commit did not match." >&2; false; }; }) &&
+    mkdir -p "$new/src" && cp -R "$work/matanyone2" "$new/src/" &&
+    cp "$work/LICENSE.txt" "$new/src/" && printf '%s\n' "$MATTE_COMMIT" > "$new/src/MATANYONE2_COMMIT" &&
+    site="$("$new/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" &&
+    printf '%s\n' 'import os, sys; sys.path.insert(0, os.path.join(sys.prefix, "src"))' > "$site/matanyone2.pth" &&
+    matte_test "$new" "$partial" || { echo "Cutout tool build or check failed."; rm -rf "$work" "$new"; [ "$partial" = "$weights" ] || rm -f "$partial"; return 1; }
+  rm -rf "$work"
+  [ ! -e "$TOOLS/matte.old" ] && [ ! -e "$weights.old" ] || return 1
+  if [ -e "$TOOLS/matte" ]; then mv "$TOOLS/matte" "$TOOLS/matte.old" || return 1; fi
+  if [ "$partial" != "$weights" ]; then
+    if [ -e "$weights" ]; then mv "$weights" "$weights.old" || { [ ! -e "$TOOLS/matte.old" ] || mv "$TOOLS/matte.old" "$TOOLS/matte"; return 1; }; fi
+    if ! mv "$partial" "$weights"; then
+      [ ! -e "$weights.old" ] || mv "$weights.old" "$weights"
+      [ ! -e "$TOOLS/matte.old" ] || mv "$TOOLS/matte.old" "$TOOLS/matte"
+      return 1
+    fi
+  fi
+  if ! mv "$new" "$TOOLS/matte"; then
+    if [ -e "$weights.old" ]; then mv -f "$weights.old" "$weights"; fi
+    [ ! -e "$TOOLS/matte.old" ] || mv "$TOOLS/matte.old" "$TOOLS/matte"
+    return 1
+  fi
+  rm -rf "$TOOLS/matte.old"
+  rm -f "$weights.old"
+}
+if ! matte_test "$TOOLS/matte" "$TOOLS/models/matanyone2.pth" >/dev/null 2>&1; then
+  matte_build > "$TOOLS/matte-setup.log" 2>&1 || echo "LATER Cutout tool: setup failed; see .tools/matte-setup.log"
+fi
 # Never stops setup: without it clips stay as filmed until a later run.
 video_ok "$grade_test" "$TOOLS/run" >/dev/null ||
   echo "The grading tool could not be built. Reels stay ungraded until it works: run setup again."
 # Never stops setup: without it the effects that cut the person out wait.
 "$TOOLS/run" python "$REELS/tools/effects/cutout.py" --check >/dev/null 2>&1 ||
-  echo "The cutout tool could not be built. Effects that cut you out wait until setup runs again."
+  echo "The first-frame mask tool could not be built. Effects that cut you out wait until setup runs again."
 # Never stops setup: a kit without it only cannot save videos from links.
 REELS_DIR="$REELS" "$TOOLS/run" bash "$KIT/tools/fetch-video.sh" --update || :
 rm -rf "$TOOLS/cache"

@@ -31,6 +31,7 @@ src="https://img.shields.io/badge/tools-free-111111?style=flat-square">
 
 An Instagram manager and reel editor that runs in the Claude app. You
 film and say what you want. Claude plans, writes and edits, and you post.
+You can also connect Instagram so Claude posts when you say yes.
 
 - **Ideas that work.** It finds what is working on pages like yours and
   brings you reel ideas with hooks.
@@ -184,8 +185,9 @@ new folder.
 ## Good to know
 
 - Out of the box the kit uses free tools only, only reads public Instagram
-  pages and never posts, likes, follows or messages. You can change any of
-  that by asking, for example to pull footage from Dropbox or add a paid AI
-  video tool. Claude tells you the cost first.
+  pages, and never likes, follows or messages. You post by hand unless you
+  ask to connect Instagram. Claude asks for your yes before each post. You
+  can ask to add tools, for example to pull footage from Dropbox or add a
+  paid AI video tool. Claude tells you any cost first.
 - If you prefer Terminal: run `bash setup.sh` inside the `Reels` folder, then
   start `claude` there. `bash setup.sh --check` checks everything anytime.

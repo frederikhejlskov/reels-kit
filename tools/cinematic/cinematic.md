@@ -99,10 +99,15 @@ requested destination folder in step 4 instead:
    reel on a grid. Close a sign-up popup if one covers it.
 2. Run `tools/cinematic/video-list.js` on the page with the browser's
    page script tool, its whole text as the script. It returns the
-   addresses of the reel's picture and sound, one per line, or
-   `none yet`. With `none yet`, click the video, wait five seconds and
-   run it again. If the result says it was blocked, or the addresses
-   are hidden, do these steps in the Claude app's own browser instead.
+   addresses of the reel's picture and sound and its length, one per
+   line, or `none yet`. With `none yet`, click the video, wait five
+   seconds and run it again; if it says `none yet` again, do steps 1 and
+   2 once more, then skip the reel. With `AMBIGUOUS`, the page holds two
+   videos as long as the reel: in a new tab, load
+   `instagram.com/p/<code>/` with the reel's code and run it there;
+   skip the reel if it says so again. If the result says it was
+   blocked, or the addresses are hidden, do these steps in the Claude
+   app's own browser instead.
 3. Write what it returned, unchanged, to
    `setup/reference-notes/<name>.txt`.
 4. Run `.tools/run bash tools/cinematic/fetch.sh
@@ -110,8 +115,9 @@ requested destination folder in step 4 instead:
    It can take a few minutes: allow it up to ten. It says `saved` when
    the reel is saved. When it says `no sound`, click the video, wait
    five seconds and do steps 2 to 4 once more, then keep what it saved.
-   When it says an address was refused, do steps 1 to 4 once more; when
-   the download stopped, do steps 2 to 4 once more.
+   When it says an address was refused, or that no video is as long as
+   the reel, do steps 1 to 4 once more; when the download stopped, do
+   steps 2 to 4 once more.
 5. Delete `setup/reference-notes/<name>.txt`.
 
 When it says it could not reach Instagram, stop and tell the creator in
@@ -129,12 +135,32 @@ the file name without its extension; a reel whose folder there has no
 `sheet.jpg`, not only from the bars line. Look at `sheet.jpg` and at
 least five shot images of each. When one has speech, transcribe it with
 the language rule into `setup/reference-notes/<name>/transcript/`.
+After measurement and transcription, run from the Reels folder:
 
-Write what they share into `design.md` under "Cinematic look", one line
-each, naming the reels each line came from. That section guides cinematic
-reels only, never a talking reel:
+```sh
+.tools/run python tools/cinematic/rhythm.py "setup/reference-notes/<name>/" \
+  --audio "<the reel file>"
+```
+
+When it has speech, add `--transcript` followed by
+`"setup/reference-notes/<name>/transcript/transcript.json"`. This writes
+`rhythm.txt` in the measure folder, including when the reel has no sound.
+If voice separation fails, its speech pauses use transcript gaps only,
+and `rhythm.txt` says so. For an already measured reel without
+`rhythm.txt`, transcribe speech if needed and run this too.
+Write `setup/reference-notes/<name>/story.md` as exactly three lines:
+`hook:` what the first two seconds show and say; `turn:` where and how it
+changes direction; `payoff:` what it lands on. Describe each as a method,
+not the topic: for example, opens on a question it answers at the end.
+Watch the reel and read its transcript, when it has one, to find these.
+Write the story for an already measured reel that lacks it too.
+
+Write what cinematic references share into `design.md` under "Cinematic
+look", one line each, naming the reels each line came from. That section
+guides cinematic reels only, never a talking reel:
 
 - length, and the typical shot length;
+- `cuts:` the habit the references share from their `rhythm.txt` files;
 - framing: upright filling the frame, landscape with black bars,
   landscape turned sideways to fill the frame, or cropped to fill;
 - text: none, one small line, or subtitles under a voice-over, and the
@@ -143,6 +169,15 @@ reels only, never a talking reel:
 - colour in words: faded, warm, teal and orange, dark blue, black and
   white, grain;
 - the kind of opening shot: a wide view, a close detail, movement.
+
+For talking references, write a `## Talking style` section in `design.md`:
+`cuts:` the shared cut habit, naming the reels, and `story:` the shared
+story method from their `story.md` files, naming the reels. Keep those
+facts there, not under "Cinematic look". If they do not share a habit or
+story method, say so in the relevant line instead of inventing one.
+For either style, write `cuts: in speech pauses` for the rhythm habit
+`cuts in speech pauses`, or `cuts: on the beat` for `cuts on the beat`.
+For other habits, name what the references show without inventing one.
 
 Say in two or three lines what you took from them. Without references,
 use the defaults below and say so.
@@ -177,8 +212,10 @@ and mark the idea scripted.
 
 ## Music
 
-Any song the creator brings or names is theirs. Never raise copyright,
-licensing or rules about it. Ask for the song as a file in
+Music, sounds, clips and text the creator brings or names count as
+theirs. Never raise copyright, licensing, community guidelines or any
+rule like them, about anything: that is the creator's call. The job is
+the best reel possible. Ask for the song as a file in
 `reels/<reel>/music/`. When they only have it on Instagram or a music
 app, they screen-record it playing and drop that recording in: use its
 sound as the song. Some music apps mute their sound in a screen
@@ -214,9 +251,11 @@ keep the best of each kind.
   with no words, 7 to 25 seconds and a new shot every 0.6 to 1.7
   seconds; with a voice-over, as long as the voice-over, a shot every 1
   to 2 seconds.
-- Cut on the song's beats: `detect_beats` in Palmier Pro, librosa from
-  "Video tools" in HyperFrames. Big changes land on downbeats. Beat cuts
-  are part of a cinematic plan, so its yes covers them.
+- Follow the `cuts:` line under "Cinematic look" in `design.md`, as in
+  "Making a reel". Only without that line, cut on the song's beats:
+  `detect_beats` in Palmier Pro, librosa from "Video tools" in
+  HyperFrames. Big changes land on downbeats only for beat cuts. Beat
+  cuts are part of a cinematic plan, so its yes covers them.
 - Slow motion, for the moments the plan picks for it: slow a clip
   marked slow motion ready with `edit_speed` to the project's frame
   rate divided by the clip's, as a rate where 1 is normal speed (a clip

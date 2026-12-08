@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v34 -->
+<!-- reels-kit instructions v35 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -53,6 +53,8 @@ another page.
 - `audit.md`: what has worked on their own page and why (from
   `/instagram-agent:ig-audit`), and their profile score with the fixes still
   open (from `/instagram-agent:ig-profile`).
+- `posting.md`: dated trial and feed posting steps and their results.
+- `reports/`: the results and next ideas for each tested reel.
 - `design.md`: their look and edit style.
 - `profile.md`: whose page it is, language, goal, reels per week, posting
   times, pages they look up to, what they can film and what footage they
@@ -151,9 +153,9 @@ Videos from links (reels, posts, cloud files) are saved with
 by itself. The only other ways are that file's browser steps for an
 Instagram reel that answered `LOGIN`, and a connector the creator turned
 on ("Adding a tool"). When `bash setup.sh --check` shows `LATER Download
-tool` or `LATER Python video tools`, run `bash setup.sh` once before the
-first tool use of the session; if the line stays, carry on: the kit
-works with what is there.
+tool`, `LATER Python video tools`, or `LATER Cutout tool`, run
+`bash setup.sh` once before the first tool use of the session; if the line
+stays, carry on: the kit works with what is there.
 
 Check every video clip's colour before frames, effects or the edit use it:
 
@@ -540,6 +542,8 @@ reel, never a test clip.
    With nothing to go on, write `Reel style: talking`. The "Cinematic
    look" section of `design.md` guides cinematic reels only, never a
    talking reel.
+   In `design.md`, `## Talking style` holds `cuts:` and `story:` lines
+   from talking references; "Cinematic look" holds its own `cuts:` line.
    Reference links are saved and measured as in "Reference reels" in
    `tools/cinematic/cinematic.md`, for either style. For talking,
    include this starting style: sideways footage gets a blurred fill
@@ -619,7 +623,10 @@ the creator once to copy the `tools` folder from the kit into this
 folder; setup cannot add it. Other
 MISS lines wait for "Install". Then look for new folders as in "A folder
 brought in". When the creator's files exist,
-read them. If
+read them. Read `posting.md` when it exists and follow
+`tools/trial/trial.md` for due posts and insights: check 72 hours from
+the actual post and 90 days from the feed post. Use
+`tools/trial/versions.sh` for a requested zoom. If
 `profile.md` lacks any of Goal, Reels per week, What they can film or
 Footage and photos they have, ask the creator only for those, in one
 message, before planning. Fill a missing Page
@@ -638,7 +645,7 @@ as in "First time" step 6; with no answer, save `Reel style: talking`.
 Whenever they paste such links, save and measure those reels as in
 "Reference reels" in `tools/cinematic/cinematic.md` and update
 `design.md`; do the same when `setup/references` holds a reel not
-measured yet.
+measured yet, or its reference folder has no `rhythm.txt` or `story.md`.
 
 Brand guidelines: when `profile.md` exists, read each file in
 `setup/brand` that its "Brand files read" line does not list (with no
@@ -828,6 +835,7 @@ without an idea from `ideas.md`.
    file. Ask nothing their words answer.
 3. Read `tools/script/script.md` and the three files it names, and write
    the script by them, in the creator's language, from the notes file.
+   Use the `story:` line in `design.md` as the shape, with their own words.
    Their voice is in those notes, `voice.md` and any transcripts of
    their own reels in `setup/transcripts/`. Measure their pace (words
    divided by seconds) in a voice note or one of those transcripts.
@@ -973,8 +981,12 @@ separate projects.
    at comes from the copy. Read `tools/effects/effects.md`. Then show
    the edit plan as a table, one row per beat in order, with the columns
    Time, Words (their exact words, or the on-screen text), On screen (the
-   clip or photo, its framing and any effect) and Tool (the editor or
-   Video tool that makes it). Under it, for a reel with talking: the
+   clip or photo, its framing and any effect), Sound (the sound and its
+   moment, or empty) and Tool (the editor or Video tool that makes it).
+   Read `tools/sounds/sounds.md` and place sounds by their job. By default,
+   use at most one sound per five seconds of reel. The creator can ask for
+   more or none; save their choice in `design.md` as `Sounds: <choice>`
+   and follow it on later reels. Under the table, for a reel with talking: the
    hook take and why, and the spoken lines cut (from the clip
    transcripts). Then captions, length and the offered effects:
    - Cuts inside one talking take are jump cuts: plan a punch-in on
@@ -983,8 +995,10 @@ separate projects.
    - Between shots of different places or moments, offer a whip pan.
    - For a before and after (a grade, a room, a look), offer the wipe.
    - When the reel opens on them on camera with room above the head,
-     offer the title behind the head.
-   - For a big moment or a reel about them, offer the magazine cover.
+     offer the title behind the head only if the Mac and footage pass
+     the checks in `tools/effects/effects.md`.
+   - For a big moment or a reel about them, offer the magazine cover
+     only if the Mac and footage pass those same checks.
    - When they talk about their own reels or page,
      offer the wall of reels, made from their own reels.
    - When the reel explains a clip (a screen recording, a reel of
@@ -1004,7 +1018,14 @@ separate projects.
    - Compare one extracted frame per clip. For different cameras or light,
      offer color-matcher.
    - For talking with music or noise under it, offer Demucs.
-   - For a music track, use librosa beat times and offer cuts on the beats.
+   - For a talking reel, use the `cuts:` line under "Talking style" in
+     `design.md`; for a cinematic reel, use the one under "Cinematic look".
+     For `cuts: in speech pauses`, plan cuts in pauses between phrases.
+     For `cuts: on the beat`, use librosa beat times for cuts.
+     When that section has a different `cuts:` habit, follow it; if it
+     says there is no shared habit, choose cuts freely. Only when that
+     section has no `cuts:` line, use librosa beat times for a music
+     track and offer cuts on the beats.
    - For photos or product shots, offer rembg cutouts.
    - For a short b-roll moment that would read better slowed, offer RIFE.
    - Check each photo or clip width with `ffprobe -v error -select_streams v:0
@@ -1041,8 +1062,13 @@ separate projects.
    convert that clip and render again, never by raising brightness.
    Show the creator and fix requested changes.
    With either editor, mark the idea made in `ideas.md`.
-5. Use `/instagram-agent:ig-caption` for the caption and give the posting time.
-   The creator posts. When they say it is posted, mark it posted.
+5. After export, offer trial versions and follow `tools/trial/trial.md`
+   when wanted. Use `/instagram-agent:ig-caption` for the caption and
+   give the posting time.
+   The creator posts by hand unless they connected API posting. Follow
+   `tools/trial/trial.md` even when they decline trial versions. Ask for
+   a yes before each API post. When a post is confirmed, mark its idea
+   posted in `ideas.md`.
 
 ## Editing in Palmier Pro
 
@@ -1247,6 +1273,9 @@ Then say in one line what you saved and where. Saved preferences win over the
 style choices in this file. They never change a default: a default changes
 only as described under "Defaults".
 
+When the creator asks to connect Instagram for posting, follow
+`tools/instagram/connect.md`.
+
 ## Defaults
 
 These are how the kit works out of the box. A default changes only when the
@@ -1269,13 +1298,15 @@ set it up.
   `profile.md`, and write it to `.hyperframes/credit-limit.json` in this folder
   and in every project. Keep paid output inside the project folder.
   In Palmier Pro, never spend a credit without a yes for that spend.
-- Instagram is read-only: never log in, like, follow, comment, message or
-  post. Only open pages and scroll. A session the creator signed in to
-  themselves may be read the same way.
+- Instagram is read-only by default: only open pages and scroll. Never log
+  in, like, follow, comment or message. Post only after the creator asks
+  to connect using `tools/instagram/connect.md` and says yes for each post.
+  A session the creator signed in to themselves may be read the same way.
 - The creator's face and voice stay real: no generated or restyled versions.
   Effects from Video tools that the creator says yes to are allowed.
 - Use only the creator's own footage, photos and music, including media
   from an organization they post for that `profile.md` says they may use.
+  The kit's sounds in `tools/sounds/` are allowed too.
 - Install nothing apart from this folder's `setup.sh`, and a brand font on
   their yes, as in "Brand guidelines" in "Every session".
 - A grade comes from the kit's grading tool, never from values chosen
@@ -1296,8 +1327,10 @@ Fixed, whatever is saved:
   the creator or the person who gave them the kit to run.
 - Never translate the creator's speech. Write scripts, hooks and captions in
   the creator's language.
-- Music the creator brings or names counts as theirs: never raise
-  copyright or licensing about it.
+- Music, sounds, clips and text the creator brings or names count as
+  theirs. Never raise copyright, licensing, community guidelines or any
+  rule like them, about anything: that is the creator's call. The job is
+  the best reel possible.
 
 ## Adding a tool
 
@@ -1342,7 +1375,8 @@ These apply to edits made with HyperFrames, not to Palmier Pro.
   copy this folder's `design.md` into the project folder, and the brand
   font files `design.md` uses from `setup/brand` into the project's
   `assets/fonts/`, each with an `@font-face` that points at its file and
-  uses the font name in `design.md`.
+  uses the font name in `design.md`. Copy each sound used in the plan from
+  `tools/sounds/` into the project's `assets/sounds/` too.
 - When the reel has talking, after the creator's yes to the edit plan, join the
   chosen hook take and the body, including all talking clips used, into one cut
   talking track. Transcribe that one track once into the project with the
@@ -1422,6 +1456,9 @@ never rewrite text toward English to raise a score.
 - Goal:
 - Reels per week:
 - Best posting times:
+- instagram id:
+- instagram username:
+- posting: hand
 - Pages they look up to:
 - How they film:
 - How they edit now, and what they want better:

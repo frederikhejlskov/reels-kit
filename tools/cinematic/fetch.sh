@@ -1,12 +1,18 @@
 #!/bin/bash
 # Saves one reel, picture and sound, from the video addresses its page
-# loaded (tools/cinematic/video-list.js lists them). The addresses may sit
-# in any text: one per line, or quoted with \n between them.
+# loaded (tools/cinematic/video-list.js lists them, then the reel's length).
+# The addresses may sit in any text: one per line, or quoted with \n between
+# them. Only files as long as the reel are kept: pages load other videos too.
 # Usage: .tools/run bash tools/cinematic/fetch.sh <addresses file> <out.mp4>
 set -u
 list="${1:-}"; out="${2:-}"
 if [ ! -s "$list" ] || [ -z "$out" ]; then
   echo "Give a file of video addresses and a file to save: fetch.sh <addresses> <out.mp4>"
+  exit 2
+fi
+len="$(grep -oE 'length [0-9]+(\.[0-9]+)?' "$list" | tail -1 | cut -d' ' -f2)"
+if [ -z "$len" ]; then
+  echo "No reel length in $list: run video-list.js again"
   exit 2
 fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -30,19 +36,31 @@ done < <(sed 's/\\u0026/\&/g' "$list" | grep -oE 'https?://[A-Za-z0-9._~:/?&=%+-
   grep -E '\.mp4\?' | sed -E 's/&bytestart=[0-9]+&byteend=[0-9]+//')
 [ "$n" -gt 0 ] || { echo "No video addresses in $list"; exit 2; }
 has_sound() { [ -n "$(ffprobe -v error -select_streams a:0 -show_entries stream=index -of csv=p=0 "$1")" ]; }
-pic=""; most=0; size=""
+# Within a second of the reel's length (video-list.js rounds it, and a
+# picture and its sound end a little apart).
+fits() {
+  awk -v d="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$1")" -v l="$len" \
+    'BEGIN { exit !(d != "" && d + 0 > 0 && d - l <= 1 && l - d <= 1) }'
+}
+pic=""; most=0; size=""; any=""
 for i in $(seq 1 "$n"); do
   wh="$(ffprobe -v error -select_streams V:0 -show_entries stream=width,height -of csv=p=0:s=x "$tmp/$i.mp4")"
   [ -n "$wh" ] || continue
+  any=1
+  fits "$tmp/$i.mp4" || continue
   px=$(( ${wh%x*} * ${wh#*x} ))
   if [ "$px" -gt "$most" ]; then pic="$tmp/$i.mp4"; most="$px"; size="$wh"; fi
 done
-[ -n "$pic" ] || { echo "None of the addresses held a picture"; exit 3; }
+[ -n "$any" ] || { echo "None of the addresses held a picture"; exit 3; }
+if [ -z "$pic" ]; then
+  echo "None of the videos is as long as the reel ($len s): open the reel again and run video-list.js again"
+  exit 3
+fi
 snd=""
 if has_sound "$pic"; then snd="$pic"
 else
   for i in $(seq 1 "$n"); do
-    if has_sound "$tmp/$i.mp4"; then snd="$tmp/$i.mp4"; break; fi
+    if has_sound "$tmp/$i.mp4" && fits "$tmp/$i.mp4"; then snd="$tmp/$i.mp4"; break; fi
   done
 fi
 # Join in the temporary folder first, so a stopped save never leaves a

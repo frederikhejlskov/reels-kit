@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NUM, TEXT, COLOR, FILE = "num", "text", "color", "file"
 COMMON = {"duration": (NUM, None), "font": (TEXT, ""), "font_file": (FILE, "")}
 KINDS = {
-    "title": {"line1": (TEXT, None), "line2": (TEXT, ""), "color": (COLOR, "#F4F4F2"), "size": (NUM, 150), "y": (NUM, 0.20)},
+    "title": {"line1": (TEXT, None), "line2": (TEXT, ""), "color": (COLOR, "#F4F4F2"), "size": (NUM, 150), "weight": (NUM, 700), "y": (NUM, 0.20)},
     "cover-back": {"masthead": (TEXT, None), "color": (COLOR, "#F3EBDD"), "at": (NUM, 0), "y": (NUM, 0.13)},
     "cover-front": {"left": (TEXT, ""), "right": (TEXT, ""), "barcode": (TEXT, "000000"),
                     "frame_at": (NUM, 0), "left_at": (NUM, 0), "right_at": (NUM, 0), "barcode_at": (NUM, 0),
@@ -35,11 +35,12 @@ EXTENSIONS = {"font_file": {".ttf", ".ttc", ".otf", ".woff", ".woff2"},
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 NUMBER_RANGES = {key: (0, 600) for spec in (COMMON, *KINDS.values())
                  for key, (kind, _) in spec.items() if kind == NUM}
+NUMBER_RANGES["weight"] = (100, 900)
 NUMBER_RANGES["tc_start"] = (0, 86400)
 NUMBER_RANGES["max_chars"] = (0, 1000000)
 
 
-# HyperFrames 0.10.15's documented bundled families. Other names must be
+# HyperFrames 0.10.18's documented bundled families. Other names must be
 # installed, since its network font lookup may fail open to a fallback.
 HF_FONTS = {x.casefold() for x in ("Inter", "Montserrat", "Outfit", "Nunito",
     "Oswald", "League Gothic", "Archivo Black", "Space Mono", "IBM Plex Mono",

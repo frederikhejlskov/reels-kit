@@ -19,16 +19,42 @@ variable is set on the video. Use no timers or onUpdate callbacks.
 Run `lint` and fix every error before rendering. Look at the
 render and use `snapshot --at <times>` to inspect effect frames.
 
+## Sound effects
+
+Read `tools/sounds/sounds.md` and place each planned sound at its moment.
+For the riser and bass impact, subtract the listed peak time from the
+reveal or payoff time to find its start. Do not start it before the reel;
+choose another sound if needed.
+By default, set each sound 6 dB below the voice. Measure the voice and
+sound levels, then set the sound gain to make that difference. Without
+voice, set the sound to suit the reel. The creator can change the level.
+
+Palmier: `import_media` the sound, then `add_clips` at the planned start
+frame with no trackId, on its own audio track. Use `set_clip_properties`
+on the sound clip to set its volume. Inspect the timeline to check it.
+
+HyperFrames: copy every used sound into the project's `assets/sounds/`.
+Add an `<audio>` with a unique id, `class="clip"`, the copied file as
+`src`, `data-start`, `data-duration`, and its own `data-track-index`.
+Set `data-volume` to the measured gain as a linear value (1 is 0 dB).
+Render and check the sound at the planned moment.
+
 ## Cutouts and graphics
 
 The effects below use two tools, run from the Reels folder. Graphics
-are full-frame 1080x1920 clips. Cutouts keep the clip's shape, at most
-1080 pixels wide, and take the piece's transform.
+are full-frame 1080x1920 clips. Cutouts keep the clip's shape and enough
+pixels for the piece's largest zoom, up to the source size. They take
+the piece's transform and match its visible size and position.
 Palmier gets `.mov` files and HyperFrames gets `.webm` files.
 
-- `tools/effects/cutout.py` cuts the person out with the Mac's own
-  person detection. On an HDR clip, cut its `-sdr.mp4` copy. It answers
-  `NO PERSON` when no one is in the shot: say so and drop the effect.
+- `tools/effects/cutout.py` starts with the Mac's person mask on the
+  first frame, then MatAnyone 2 refines it frame by frame. On an HDR
+  clip, cut its `-sdr.mp4` copy. It answers `NO PERSON` when no one is
+  in the shot: say so and drop the effect. It takes about 30 seconds per
+  second of video: tell the creator the wait first, run it in the
+  background with the longest timeout allowed, and wait for it to finish.
+  Exit 4 means the cutout tool is not installed: offer a plain title
+  and say `setup.sh` will try again. Setup shows it as LATER.
 - `tools/effects/graphic.py` makes each graphic with its animation in
   it. `<plugin root>` is the HyperFrames plugin root. Pass the fonts and
   accent colour `design.md` names: `'font=<name>'`, and for a brand font
@@ -53,6 +79,15 @@ In HyperFrames, use exactly the file its video element plays and set
 `--start` to that element's `data-media-start` plus any offset into the
 piece. A time past the end or zero `--seconds` is a usage error (exit 2);
 exit 3 means no person.
+
+Pass `--zoom <z>` for the largest zoom over the cutout's span, relative
+to the clip filling the reel. Use 1 for no zoom, 1.15 for a punch-in,
+and include any crop, creator-requested zoom or motion that enlarges
+the clip. A crop showing half the width or height needs at least 2.
+When several changes combine, multiply their zoom factors. The cutout
+never exceeds the source resolution; if the source lacks enough pixels
+for the requested zoom, the editor must enlarge both layers equally.
+Check their framing together when the cutout has different dimensions.
 
 In Palmier, when a piece gets a title or cover cutout and its clip is
 HDR, import and use its `-sdr.mp4` copy for that piece too.
@@ -248,7 +283,10 @@ left. Inspect the start, middle and end frames, including the seam.
 
 ## Text behind the head
 
-Before offering, measure three stills at the start, middle and last
+Before offering, check memory with `sysctl -n hw.memsize`: the default
+minimum is 16 GB (17179869184 bytes). If memory is below the chosen
+minimum, offer a plain title and say the Mac has too little memory.
+Otherwise measure three stills at the start, middle and last
 frame of the title's span. Map each time to the source piece under it.
 Run this for each still, with a different output name and source time:
 
@@ -259,26 +297,34 @@ Run this for each still, with a different output name and source time:
 ```
 
 `<t>` is the still's own source second and `<k>` is 1, 2 or 3. These
-plan-time stills are only for measuring `top`. Read all three.
+plan-time stills measure `top`, `sharp` and `light`. Read all three
+stills. By default, each must have `sharp` at least 400 and `light` at
+least 40. If any measurement fails, is missing, or the tool exits 4,
+offer a plain title. Say in one plain sentence whether the footage is
+not sharp enough, too dark, the Mac has too little memory, or the
+measurement or tool is unavailable. A creator can ask to change any of
+these defaults or the memory minimum: save the chosen values in
+`design.md` as `Text behind: <values>` and use them on later reels.
 For each punched piece (scale 1.15, position -0.075), use
 `1.15 * top - 0.075` as the on-screen top; otherwise use `top`. Offer
 the title only when all three on-screen tops are between 0.12 and 0.6,
 inclusive, and the highest and lowest differ by at most 0.08. If a
 still has no person, or either check fails, offer a plain title. The
-title is two short lines from their words. Set `<y>` to the second
-still's on-screen top minus 0.02, rounded to 3
+title is one line of one to three words from their words. Set `<y>` to
+the second still's on-screen top minus 0.02, rounded to 3
 decimals. Cut the span the title shows, then make the title:
 
 ```sh
 .tools/run python tools/effects/cutout.py '<clip>' \
-  'reels/<reel>/work/<name>-cutout.mov' --start <s> --seconds <n>
+  'reels/<reel>/work/<name>-cutout.mov' --start <s> --seconds <n> --zoom <z>
 .tools/run python tools/effects/graphic.py --hf '<plugin root>' title \
-  'reels/<reel>/work/<name>-title.mov' 'line1=<line>' 'line2=<line>' \
-  y=<y> duration=<n>
+  'reels/<reel>/work/<name>-title.mov' 'line1=<line>' 'line2=' \
+  font=Didot weight=400 size=260 y=<y> duration=<n>
 ```
 
-`<s>` is the piece's source in-point in seconds and `<n>` how long the
-title shows. Use `.webm` for both in HyperFrames.
+`<s>` is the piece's source in-point in seconds, `<n>` how long the
+title shows, and `<z>` its largest zoom as above. Use `.webm` for both
+in HyperFrames.
 
 Palmier: layers bottom to top: the clip, the title, the cutout, all
 starting at the same timeline frame. HyperFrames: the clip's video, then
@@ -288,14 +334,28 @@ motion on the cutout wrapper as above. When the title spans a cut, make
 one cutout per piece under it, using that piece's source in-point and
 timeline start. Give each cutout the same motion as its piece: its
 keyframe rows in Palmier, or its wrapper's tweens in HyperFrames.
-Look at a frame in each piece: the head must cover part of the letters.
+Look at a frame in each piece: the top of the head must sit inside the
+letters, covering part of them, with most letters over open background.
+If Didot is missing, say so and offer a plain title.
 
 ## Magazine cover
 
-For a big moment or a reel about the creator, before offering, measure
-one still at the chosen source second. The cover stays on that frozen
+For a big moment or a reel about the creator, before offering, check
+memory with `sysctl -n hw.memsize`: the default minimum is 16 GB
+(17179869184 bytes). If memory is below the chosen minimum, offer a
+plain title and say the Mac has too little memory. Otherwise measure
+one still at the chosen
+source second. The cover stays on that frozen
 frame. Make the work folder first with `mkdir -p 'reels/<reel>/work'`.
-Read `top`. On a punched piece, use `1.15 * top - 0.075` as the
+Read `top`, `sharp` and `light`. By default, `sharp` must be at least
+400 and `light` at least 40. If any measurement fails, is missing, or the
+tool exits 4, offer a plain title. Say in one plain sentence whether the
+footage is not sharp enough, too dark, the Mac has too little memory, or
+the measurement or tool is unavailable. A creator can ask to change any
+of these defaults or the memory minimum: save the chosen values in
+`design.md` as
+`Text behind: <values>` and use them on later reels. On a punched piece,
+use `1.15 * top - 0.075` as the
 on-screen top; otherwise use `top`. Offer the cover only when the
 on-screen top is between 0.12 and 0.6, inclusive. If the still has no
 person, do not offer the cover. Set `<y>` to the on-screen top, so the
@@ -307,10 +367,10 @@ the cover's start.
 
 ```sh
 .tools/run python tools/effects/cutout.py '<clip>' \
-  'reels/<reel>/work/<name>-cover.png' --at <s>
+  'reels/<reel>/work/<name>-cover.png' --at <s> --zoom <z>
 ```
 
-The plan-time still is only for measuring `top`. At edit time, make
+The plan-time still is for these measurements. At edit time, make
 the cover still and cutout picture from the source clip at the chosen
 second, using its `-sdr.mp4` copy when it is HDR. In Palmier, grade the
 still in step 6 as a clip. When its source clip belongs to a scene that
