@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v36 -->'
+MARKER='<!-- reels-kit instructions v37 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -45,8 +45,8 @@ INSTAGRAM_MARKETPLACE='Jakeschincariol/instagram-agent-skill#d03c56bb598be770c60
 HYPERFRAMES_MARKETPLACE='heygen-com/hyperframes#06dfdbda34a8132b4062b17ec05f5689b6abd5b4'
 # Palmier Pro is downloaded from Palmier's own release page, never copied
 # from this kit, and must be signed by Palmier, Inc. and notarized by Apple.
-PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v1.0.1/PalmierPro.dmg
-PALMIER_SHA=24ab40e57092873f211dc103319f5dfee5c33307aed9f05d9ec101c052755d44
+PALMIER_URL=https://github.com/palmier-io/palmier-pro/releases/download/v1.0.6/PalmierPro.dmg
+PALMIER_SHA=f2209450d485eee3f0cc7baff812b18e4316cdeccf7509cb083e69a46906a3c8
 PALMIER_TEAM=MMFLRC7562
 PALMIER_SKILLS=040e82ffab6f616aec5d1ed4541a1d0260a95613
 macos_major() { local v; v="$(sw_vers -productVersion 2>/dev/null)"; echo "${v%%.*}"; }
@@ -114,11 +114,11 @@ video_line() {
 
 # The Python video tools, exactly these versions. Setup compares an
 # installed kit with them and swaps in this set when they differ.
-PY_PINS=('scenedetect==0.7.4' 'fonttools==4.69.1' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.12.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.89')
+PY_PINS=('scenedetect==0.7.4' 'fonttools==4.69.1' 'color-matcher==0.6.0' 'librosa==1.0.1' 'auto-editor==31.12.0' 'demucs==4.1.0' 'rembg[cpu,cli]==2.0.92')
 # The upload cutoff is midnight UTC. Raise it to a date after each new
 # version's upload, or the new pin cannot install.
-PY_EXCLUDE_NEWER=2026-12-08T00:00:00Z
-MATTE_PINS=('torch==2.15.0' 'torchvision==0.29.2' 'opencv-python-headless==5.1.0.95' 'numpy==2.5.5' 'Pillow==13.0.0' 'hydra-core==1.3.8' 'omegaconf==2.3.1' 'einops==0.8.2' 'easydict==1.15' 'imageio==2.38.2' 'tqdm==4.70.1' 'huggingface-hub==2.6.0')
+PY_EXCLUDE_NEWER=2026-12-12T00:00:00Z
+MATTE_PINS=('torch==2.15.0' 'torchvision==0.29.2' 'opencv-python-headless==5.1.0.95' 'numpy==2.5.5' 'Pillow==13.0.0' 'hydra-core==1.3.8' 'omegaconf==2.3.1' 'einops==0.8.2' 'easydict==1.15' 'imageio==2.38.2' 'tqdm==4.70.1' 'huggingface-hub==2.7.0')
 MATTE_COMMIT=0079197acd6d16a741f71558809c06c586c579e0
 MATTE_SHA=5e9821e4087231427376b437c85bb6e072b41e582314f06fd524f75bc4af5914
 matte_test() { # matte_test <venv> <weights>
@@ -225,6 +225,26 @@ os.replace(path + ".partial", path)
 PY
 }
 
+# The reel reviewer is a Claude agent, so setup copies it from tools/review
+# into .claude/agents. The copy ends with a kit line holding the hash of
+# the rest: a copy whose rest no longer matches that hash was changed by
+# the creator, and setup leaves it as it is. reviewer check|write
+REVIEWER_MARK='<!-- reels-kit video-reviewer sha256:'
+reviewer_sum() { grep -vF "$REVIEWER_MARK" "$1" | shasum -a 256 | cut -d' ' -f1; }
+reviewer() {
+  local src="$REELS/tools/review/video-reviewer.md" dest="$REELS/.claude/agents/video-reviewer.md"
+  [ -s "$src" ] || return 1
+  if [ -f "$dest" ]; then
+    # The creator's own copy, or the kit's copy as it is now: nothing to do.
+    [ "$(grep -F "$REVIEWER_MARK" "$dest" | tail -n 1)" = "$REVIEWER_MARK$(reviewer_sum "$dest") -->" ] || return 0
+    [ "$(reviewer_sum "$dest")" != "$(reviewer_sum "$src")" ] || return 0
+  fi
+  [ "$1" = write ] || return 1
+  mkdir -p "$REELS/.claude/agents" &&
+    { grep -vF "$REVIEWER_MARK" "$src"; echo "$REVIEWER_MARK$(reviewer_sum "$src") -->"; } > "$dest.partial" &&
+    mv -f "$dest.partial" "$dest"
+}
+
 check() {
   missing=0
   [ -d "$REELS" ] && REELS="$(cd "$REELS" && pwd -P)"
@@ -258,6 +278,9 @@ check() {
     echo "OK    HyperFrames"; else echo "MISS  HyperFrames"; missing=1; fi
   if fence check 2>/dev/null; then echo "OK    Other folders' instructions kept out"
   else echo "MISS  Other folders' instructions kept out: run setup.sh"; missing=1; fi
+  if reviewer check 2>/dev/null; then echo "OK    Video reviewer"
+  elif [ -s "$REELS/tools/review/video-reviewer.md" ]; then echo "MISS  Video reviewer: run setup.sh"; missing=1
+  else echo "MISS  Video reviewer: copy the kit's tools folder into this folder"; missing=1; fi
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" != 1 ]; then
     echo "MISS  Video tools: The video tools need a Mac with Apple silicon (M1 or newer)."
     missing=1
@@ -619,6 +642,7 @@ mac_fits() {
 # keeps other folders' instructions out. Needs Apple's python3, which exists
 # once the command line tools do.
 have_clt && ( REELS="$(cd "$REELS" && pwd -P)" && fence write ) 2>/dev/null
+[ ! -s "$REELS/tools/review/video-reviewer.md" ] || reviewer write 2>/dev/null || echo "Could not put the video reviewer in .claude/agents. Check that folder, then rerun setup.sh"
 mac_fits >/dev/null 2>&1 || rm -f "$REELS/.kit-update-pending" # nothing to finish on a Mac setup refuses
 mac_fits || exit 1
 

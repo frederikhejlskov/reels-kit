@@ -13,6 +13,53 @@ def ms(value):
     return int((Decimal(str(value)) * 1000).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
+def shot_lengths_in(folder):
+    """Exact shot durations in milliseconds, in order."""
+    shots = folder / 'shots.txt'
+    if shots.exists():
+        rows = [line.split() for line in shots.read_text().splitlines() if line.strip()]
+        durs = [max(0, ms(row[1]) - ms(row[0])) for row in rows if len(row) == 2]
+        if durs:
+            return durs
+    index = (folder / 'shots' / 'index.txt').read_text()
+    pattern = re.compile(r'^\d+\.jpg shot (\d+), ([0-9.]+) to ([0-9.]+) s$')
+    grouped = []
+    for line in index.splitlines():
+        match = pattern.fullmatch(line)
+        if not match:
+            continue
+        shot, start, end = int(match.group(1)), ms(match.group(2)), ms(match.group(3))
+        if grouped and grouped[-1][0] == shot:
+            grouped[-1] = (shot, grouped[-1][1], max(grouped[-1][2], end))
+        else:
+            grouped.append((shot, start, end))
+    return [max(0, end - start) for _, start, end in grouped]
+
+
+def pacing_lines(durs):
+    """Describe shot-length spread, opening/ending holds and sequence."""
+    if len(durs) < 2:
+        return []
+    short = sum(1 for d in durs if d < 600)
+    medium = sum(1 for d in durs if 600 <= d <= 1500)
+    held = sum(1 for d in durs if d > 1500)
+    mean = sum(durs) / len(durs)
+    var = sum((d - mean) ** 2 for d in durs) / len(durs)
+    cv = (var ** 0.5) / mean if mean > 0 else 0.0
+    spread = max(durs) - min(durs)
+    kind = 'steady' if (cv < 0.22 or spread <= 250) else 'varied'
+    fmt = lambda v: f'{v / 1000:.1f}'
+    opening = ', '.join(fmt(d) for d in durs[:3])
+    ending = fmt(durs[-1])
+    shown = [fmt(d) for d in durs[:60]]
+    seq = ', '.join(shown) + ' s' + (f' (+{len(durs) - 60} more)' if len(durs) > 60 else '')
+    return [
+        f'pace: {kind} (short {short}, medium {medium}, held {held})',
+        f'opening: {opening} s; ending: {ending} s',
+        f'shot lengths: {seq}',
+    ]
+
+
 def cuts_in(folder):
     index = (folder / 'shots' / 'index.txt').read_text()
     shots = folder / 'shots.txt'
@@ -209,6 +256,8 @@ def main():
         else:
             habit = 'cuts free'
         lines.append(f'habit: {habit}')
+        if n:
+            lines += pacing_lines(shot_lengths_in(args.folder))
         result = '\n'.join(lines) + '\n'
         (args.folder / 'rhythm.txt').write_text(result)
         print(result, end='')

@@ -482,7 +482,7 @@ Offer when the creator names an app, product, brand or tool. The logo
 is a file they give, or, on their yes, the icon from that brand's own
 website (open the site in the browser and save its
 `apple-touch-icon`, or the largest icon it links, with `curl` into
-`reels/<reel>/work/`). Show the logo in the plan. Use a `.png`, `.jpg`,
+`reels/<reel>/work/`). Name the logo in its beat's Tool. Use a `.png`, `.jpg`,
 `.jpeg`, `.webp` or `.svg`; if the only icon is `.ico` or another type,
 convert it with `sips -s format png '<icon>' --out '<logo>.png'`.
 

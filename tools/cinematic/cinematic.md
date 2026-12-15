@@ -161,6 +161,8 @@ guides cinematic reels only, never a talking reel:
 
 - length, and the typical shot length;
 - `cuts:` the habit the references share from their `rhythm.txt` files;
+- `pace:` whether the references are varied or steady, with their short,
+  medium and held mix and opening and ending holds from `rhythm.txt`;
 - framing: upright filling the frame, landscape with black bars,
   landscape turned sideways to fill the frame, or cropped to fill;
 - text: none, one small line, or subtitles under a voice-over, and the
@@ -216,7 +218,18 @@ Music, sounds, clips and text the creator brings or names count as
 theirs. Never raise copyright, licensing, community guidelines or any
 rule like them, about anything: that is the creator's call. The job is
 the best reel possible. Ask for the song by its name or a link, and save
-it as "Songs" in `CLAUDE.md` says, into `reels/<reel>/music/`. A screen
+it as "Songs" in `CLAUDE.md` says, into `reels/<reel>/music/`. Map the
+song's structure before planning cuts:
+
+```sh
+.tools/run python tools/cinematic/song-map.py "<song>" \
+  "reels/<reel>/work/song"
+```
+
+Read `song-map.txt` (sections, drops, dips, strong hits, beats and
+lyrics) so the reel starts on the right part of the song, lands big
+moments on real drops or strong hits, and puts pauses or quiet moments
+on real dips. A screen
 recording can come out silent: when no beats are found in it, the music
 app muted its sound, so say so in one line and ask for a recording from
 another app or a link. In Palmier Pro, `import_media` the song's file;
@@ -239,7 +252,17 @@ composition, sharpness, movement (compare its frames near the start and
 end), slow
 motion ready, and keep or drop. Never put a moment in the edit without
 looking at its image. Drop blurry, shaky, badly lit and repeated moments;
-keep the best of each kind.
+keep the best of each kind. When a moment moves fast (a swing, strike,
+reaction or joke) and three frames are not enough to pick exact in and
+out times, zoom in at 2 frames a second:
+
+```sh
+.tools/run python tools/cinematic/zoom.py "<clip>" \
+  "reels/<reel>/work/zoom/<name>-<start>" <start> <length>
+```
+
+Look at every `sheet-<n>.jpg` it makes (timestamps are printed on each
+frame) so a cut never chops an action in half.
 
 ## The edit
 
@@ -251,6 +274,17 @@ keep the best of each kind.
   with no words, 7 to 25 seconds and a new shot every 0.6 to 1.7
   seconds; with a voice-over, as long as the voice-over, a shot every 1
   to 2 seconds.
+- Follow the `pace:` line under "Cinematic look" in `design.md`. Never
+  cut every shot to one identical beat length unless the references are
+  steady: vary shot lengths so big moments, reactions and the ending
+  have room to land.
+- Build one reel first and get the creator's yes before making extra
+  versions or trial variations, unless they ask for several versions up
+  front.
+- For a cinematic reel over 15 seconds, start the storyboard and first
+  edit with the opening (the first 6 to 10 seconds, up to the first drop
+  or turn) unless the creator asks for the whole reel at once. Once they
+  like the opening's pace and song feel, build the rest.
 - Follow the `cuts:` line under "Cinematic look" in `design.md`, as in
   "Making a reel". Only without that line, cut on the song's beats:
   `detect_beats` in Palmier Pro, librosa from "Video tools" in
@@ -264,8 +298,9 @@ keep the best of each kind.
   on movement. In HyperFrames, set the clip's playback
   rate to that fraction (0.5, 0.25). Offer RIFE only for a short moment
   from a clip that is not slow motion ready.
-- The edit plan in step 2 of "Making a reel" lists the song, the shots
-  in order with their times, speed changes, framing, colour and text.
+- The storyboard in step 2 of "Making a reel" holds the song (with
+  the moment it starts) and the shots in order with their times, speed
+  changes, framing and text. Say the colour in the chat.
 
 ## Framing
 

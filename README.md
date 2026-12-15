@@ -41,6 +41,13 @@ You can also connect Instagram so Claude posts when you say yes.
   photos into finished reels. It edits in Palmier Pro, a free video
   editor app where you watch every change live and nothing is rendered
   until the reel is ready.
+- **See it before it's made.** The plan for each reel opens in your
+  browser as a storyboard: a picture of every moment in order, and Play
+  shows a rough first edit with the song.
+- **Checked before you see it.** A second Claude reviews every reel
+  against a checklist (hook, captions off faces and buttons, captions
+  matching what you say, voice over music, no black or frozen frames)
+  and the fixes are made before it reaches you.
 - **Links.** Paste links to reels, TikToks, YouTube videos or cloud files,
   and Claude saves them for you.
 - **It learns.** Tell it once what you don't like, and it remembers.

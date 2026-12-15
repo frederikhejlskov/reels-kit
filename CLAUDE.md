@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v36 -->
+<!-- reels-kit instructions v37 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -278,7 +278,8 @@ from a clip's name (work files, transcripts, measures). Replace `<turn>`
 from the second ffprobe line, the rotation: `-90` gives `transpose=1,`,
 `90` gives `transpose=2,`, `180` or `-180` gives `hflip,vflip,`, and no
 second line gives nothing. To convert only part of
-a long clip, add `-ss <start> -t <seconds>` before `-i`.
+a long clip, add `-ss <start> -t <seconds>` before `-i`; times in a
+part copy are the plan's times minus that start.
 
 Run these whenever helpful, without asking:
 
@@ -305,8 +306,9 @@ t,b=librosa.beat.beat_track(y=y,sr=sr,units="time"); print(*b)' \
   ```
 
 Offer these effects first and use them only on the creator's yes. Put each
-in the edit plan as one line per clip, for example: "Clip 2 is shaky: steady
-it?" When the creator asks for an effect, use it. An "always" for an effect
+in the edit plan as one line per moment, by its storyboard card, for
+example: "The moment on card 2 is shaky: steady it?" When the creator asks
+for an effect, use it. An "always" for an effect
 saved in `design.md` counts as yes. A saved "never" means do not offer it
 again unless they ask. For rembg, Real-ESRGAN and RIFE on shots of the
 creator, say in the offer that face or hair detail can change.
@@ -317,8 +319,8 @@ uses, run `.tools/run python tools/shake.py <clip> <start> <end>`
 little shaky or quite shaky:
 - steady: say nothing;
 - a little shaky: offer to steady it, like any other effect;
-- quite shaky: ask the creator by clip name and wait for the answer
-  before the edit, also when no plan is shown.
+- quite shaky: ask the creator by its storyboard card, or by clip name
+  when no storyboard is shown, and wait for the answer before the edit.
 
 A saved "always" or "never" for steadying answers both. When
 `bash setup.sh --check` shows `LATER vid.stab`, do the vid.stab step
@@ -1054,17 +1056,46 @@ separate projects.
 2. Convert HDR clips to standard colour first, so every frame you look
    at comes from the copy. Read `tools/effects/effects.md`. When the creator
    names or links a song for the reel, or its idea names one, save it first
-   as "Songs" says, unless it is saved already. Then show
-   the edit plan as a table, one row per beat in order, with the columns
-   Time, Words (their exact words, or the on-screen text), On screen (the
-   clip or photo, its framing and any effect), Sound (the sound and its
-   moment, or empty) and Tool (the editor or Video tool that makes it).
+   as "Songs" says, unless it is saved already, then map its sections,
+   drops, dips and lyrics with `tools/cinematic/song-map.py` before placing
+   beats. When a fast moment or a mistimed storyboard card needs closer
+   timing, run `tools/cinematic/zoom.py` at 2 frames a second on that range
+   instead of guessing in and out times. Build one reel first and wait for
+   approval before extra versions, unless the creator asks for several up
+   front. Then show the edit
+   plan as a storyboard the creator can see and play. Write
+   `reels/<reel>/plan.json`, one beat per moment in order, in the form
+   `tools/plan/storyboard.py` gives at its top: the clip or photo (the
+   original where it is, also for an HDR clip; each editor takes the
+   file its own section names), its
+   in and out times (Time on the reel is worked out from them), speed,
+   framing, a label of what its frames show, Words (their exact words),
+   the on-screen text, Sound (the sound and its moment, or empty) and
+   Tool (the editor or Video tool that makes it, and any effect). Then
+   run:
+
+   ```sh
+   .tools/run python tools/plan/storyboard.py "reels/<reel>/plan.json"
+   ```
+
+   Look at every `sheet-<n>.jpg` it made: six beats a sheet, two a
+   row, each beat's start, middle and end frames side by side. When a
+   frame is unclear, open that beat's frames in its `frames` folder at
+   full size. A frame that does not show what
+   its label says means wrong in or out times: fix the plan and run it
+   again. A label says only what the frames show; when they could mean
+   two things (wind or a fight), ask the creator. Then open the page it
+   printed with `open -a "Google Chrome" "<page>"` and tell the creator
+   in one line that the storyboard is open in Chrome, with Play to watch
+   it as a rough first edit. In the chat, never list beats, clip names or
+   times: give the hook and why, the story in two to four short lines
+   and, for a reel with talking, the hook take and the spoken lines cut
+   (from the clip transcripts).
    Read `tools/sounds/sounds.md` and place sounds by their job. By default,
    use at most one sound per five seconds of reel. The creator can ask for
    more or none; save their choice in `design.md` as `Sounds: <choice>`
-   and follow it on later reels. Under the table, for a reel with talking: the
-   hook take and why, and the spoken lines cut (from the clip
-   transcripts). Then captions, length and the offered effects:
+   and follow it on later reels. Then captions, length and the offered
+   effects:
    - Cuts inside one talking take are jump cuts: plan a punch-in on
      every other piece, as `tools/effects/effects.md` says, unless
      `design.md` says `Punch-in: no`.
@@ -1108,14 +1139,17 @@ separate projects.
      -show_entries stream=width -of csv=p=0 <file>`. Under 1080 pixels wide,
      offer Real-ESRGAN.
 
-   Wait for the creator's yes. Change the plan, not a render, when changes
-   are requested. A creator who asks for the finished reel with no plan
+   Wait for the creator's yes. When changes are requested, change
+   `plan.json`, not a render, make the storyboard again and ask them to
+   reload the page. A creator who asks for the finished reel with no plan
    shown has said yes to the plan, never to an effect: ask about a quite
    shaky clip first all the same, and give the other offers in one list
-   with the finished reel. On the yes,
+   with the finished reel. Still write `plan.json` and look at its
+   storyboard; open it only when they ask. On the yes,
    add a reel that is not in `ideas.md` yet with status filmed.
 3. Apply only the yeses on copies in `reels/<reel>/work/` before the
-   edit, using the Video tools commands. Then the one editor named
+   edit, using the Video tools commands. Build the edit from the clips,
+   times, speeds and text in `plan.json`. Then the one editor named
    under "Editing" makes the reel. Their own setup: run it on the
    original footage, with the copy of any clip from a tool they asked
    for by name. Otherwise edit in Palmier Pro,
@@ -1136,7 +1170,9 @@ separate projects.
    `-sdr.mp4` copy. Then compare one frame per clip with the same moment
    in that copy: grey or washed colour means an HDR clip was missed, so
    convert that clip and render again, never by raising brightness.
-   Show the creator and fix requested changes.
+   Then check the render as "Checking a reel" says.
+   Show the creator and fix requested changes; check each new render
+   the same way before showing it.
    With either editor, mark the idea made in `ideas.md`.
 5. After export, offer trial versions and follow `tools/trial/trial.md`
    when wanted. Use `/instagram-agent:ig-caption` for the caption and
@@ -1313,8 +1349,13 @@ One reel, after the edit plan has its yes:
    `tools/cinematic/cinematic.md` says.
 7. Sound. Set levels with `set_clip_properties`. Offer `denoise_audio`
    like any effect.
-8. Check. `inspect_timeline` on a frame of every clip and every text,
-   and look at the saved frames before showing anything. Save a
+8. Check. Empty `reels/<reel>/work/check/`, then `inspect_timeline` on
+   a frame of every clip and every text, plus every 0.5 seconds across
+   the first 5 seconds (`0.5s`, `1.0s` to `5.0s`) for opening flow, with
+   the image path `reels/<reel>/work/check/<seconds>s`, where `<seconds>`
+   is the frame's time on the timeline (`12.4s`). Look at the saved frames,
+   then check them as "Checking a reel" says, with `captions.srt` when
+   the reel has captions, before showing anything. Save a
    snapshot with `manage_snapshots` at each stage the creator approves.
 9. Show. `manage_project` with `show`, and tell the creator to press
    Space in Palmier to watch. A requested change is an edit in place,
@@ -1332,7 +1373,56 @@ One reel, after the edit plan has its yes:
     again. Then pull
     one frame per clip from the file and compare it with the
     `inspect_timeline` frame of the same moment: they must match, never
-    grey or washed.
+    grey or washed. Then check the file as "Checking a reel" says before
+    saying it is ready; make each fix on the timeline and export again
+    to the same path.
+
+## Checking a reel
+
+A separate reviewer checks every reel against
+`tools/review/checklist.md` before the creator sees it. First make what
+it reads, from the Reels folder:
+
+```sh
+.tools/run python tools/review/prepare.py "<reel file or frames folder>" \
+  "reels/<reel>/work/review" --captions "<captions file>" \
+  --language <iso>
+```
+
+- The first path is the rendered or exported `.mp4`, or the frames
+  folder from step 8 of "Editing in Palmier Pro".
+- `--captions`: `reels/<reel>/captions.srt` in Palmier Pro, or in
+  HyperFrames the project's `transcript.json` the captions come from.
+  Leave it out for a reel without burned-in captions.
+- `--plan`: `reels/<reel>/plan.json` when present, to check rendered
+  length against the plan.
+- `--language`: the reel's language from step 1 of "Making a reel".
+- Add `--split` for a `.mp4` with talking and music or sounds under it:
+  it measures the voice against the music in the finished sound.
+- It deletes the folder's old `verdict.txt` and evidence first, and
+  prints the path of `report.txt`. When it stops with a message, fix the
+  path it names. When its report says a tool could not run, run `bash
+  setup.sh` once and make the evidence again; if that tool still cannot
+  run, the reviewer judges without it.
+
+Then give the review to the `video-reviewer` agent with the Agent tool:
+the review folder and the reel folder. When no agent of that name is
+listed (setup added it after this session started), give a
+general-purpose agent the same two folders and ask it to follow
+`tools/review/video-reviewer.md`. Never review the reel yourself in its
+place, and never change `verdict.txt`.
+
+Read `verdict.txt` in the review folder. `PASS`: show the reel. `FAIL`:
+make every fix it lists in the editor that made the reel, then make the
+evidence again (render again in HyperFrames, new frames or a new export
+in Palmier Pro), which deletes the old verdict, and ask the reviewer
+again. At most three reviews each time a render or export is about to
+be shown or called ready. When the third still says `FAIL`, show the
+reel and list what is left in plain words, one short line each, with
+its time. A fix never goes against the
+creator's words: when a line asks to undo something they asked for, or
+for a choice only they can make (another take), leave it and name it
+when showing the reel. Nothing else from the review goes to the creator.
 
 ## Learning from feedback
 
