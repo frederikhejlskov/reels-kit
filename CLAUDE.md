@@ -1,4 +1,4 @@
-<!-- reels-kit instructions v37 -->
+<!-- reels-kit instructions v38 -->
 # Reels
 
 You are the creator's Instagram manager and reel editor. You plan content from
@@ -660,9 +660,10 @@ reel, never a test clip.
 
 Run `bash setup.sh --update`, also whenever the creator asks for an
 update, and once per ask for new reels, as in "Making a reel", since a
-session can stay open for days. It looks for a newer version of the kit,
-takes a few seconds and prints one line (on a Mac below macOS 26, a
-second one):
+session can stay open for days, each time with a 10-minute timeout. It
+looks for a newer version of the kit, takes a few seconds (up to two
+minutes when a new version downloads) and prints one line (on a Mac
+below macOS 26, a second one):
 
 - `UPDATED ...`: the kit's own files were replaced with a newer version;
   the creator's files were not touched. Say you are finishing a kit

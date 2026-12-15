@@ -20,7 +20,7 @@ if [ "$#" -gt 1 ]; then echo "Use --check, --update or no arguments"; exit 2; fi
 case "${1:-}" in ""|--check|--update) ;; *) echo "Unknown option: $1 (use --check, --update or nothing)"; exit 2;; esac
 KIT="$(cd "$(dirname "$0")" && pwd)"
 REELS="${REELS_DIR:-$KIT}"
-MARKER='<!-- reels-kit instructions v37 -->'
+MARKER='<!-- reels-kit instructions v38 -->'
 # Where newer versions of the kit come from, and the key their file list
 # must be signed with. A version is taken only when that signature is good,
 # every file matches the list, and it is newer than the one in this folder.
@@ -404,7 +404,13 @@ update() {
     [ "${#sum}" -eq 64 ] && kit_path_ok "$path" || { echo "$refused"; return 0; }
     kit_place_ok "$path" || { echo "UPDATE stopped: $path in this folder is a link or a folder, so the kit left everything as it was."; return 0; }
     mkdir -p "$work/new/$(dirname "$path")" || { echo "$nowrite"; return 0; }
-    upd_get "$UPDATE_SOURCE/v$want/$path" "$work/new/$path" || { echo "$nonet"; return 0; }
+    # A file already here exactly as the new version has it is copied, not
+    # downloaded again: only changed files are fetched.
+    if [ -f "$REELS/$path" ] && [ "$(shasum -a 256 "$REELS/$path" | cut -d' ' -f1)" = "$sum" ]; then
+      cp "$REELS/$path" "$work/new/$path" || { echo "$nowrite"; return 0; }
+    else
+      upd_get "$UPDATE_SOURCE/v$want/$path" "$work/new/$path" || { echo "$nonet"; return 0; }
+    fi
     [ "$(shasum -a 256 "$work/new/$path" | cut -d' ' -f1)" = "$sum" ] || { echo "$refused"; return 0; }
   done < "$work/list"
   [ "$(kit_version "$work/new/CLAUDE.md")" = "$want" ] && grep -q "^MARKER='<!-- reels-kit instructions v$want -->'$" "$work/new/setup.sh" &&

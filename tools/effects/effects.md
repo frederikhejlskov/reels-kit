@@ -22,12 +22,22 @@ render and use `snapshot --at <times>` to inspect effect frames.
 ## Sound effects
 
 Read `tools/sounds/sounds.md` and place each planned sound at its moment.
-For the riser and bass impact, subtract the listed peak time from the
-reveal or payoff time to find its start. Do not start it before the reel;
-choose another sound if needed.
-By default, set each sound 6 dB below the voice. Measure the voice and
-sound levels, then set the sound gain to make that difference. Without
-voice, set the sound to suit the reel. The creator can change the level.
+A sound that lists a peak starts that long before its moment: subtract
+the peak time from the moment's time to find its start, so the peak
+lands on it. A sound that ends on the moment starts its length before
+it. Every other sound starts on its moment, and a bed where the talking
+starts. Do not start a sound before the reel; choose another sound if
+needed.
+By default, set each sound 10 dB below the voice and a bed 16 dB below,
+so the voice stays clear, as the reel's check asks.
+Measure the voice and sound levels: the voice's level is its integrated
+loudness over the talking (`ebur128`, the `I:` in its summary), and each
+sound's level is in the guide (its loudest 0.4 seconds, the highest `M:`).
+Set the sound's gain to the voice level minus 10 (16 for a bed) minus
+the sound's level. Never set a gain above 0 dB: every sound is already as
+loud as it can be without clipping, so a quieter sound plays at 0 dB.
+Without voice, set the sound to suit the reel. The creator can change
+the level.
 
 Palmier: `import_media` the sound, then `add_clips` at the planned start
 frame with no trackId, on its own audio track. Use `set_clip_properties`
