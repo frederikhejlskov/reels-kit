@@ -535,6 +535,76 @@ in a reel uses the same bar.
 
 When it answers with a shortest duration, use that or a shorter prompt.
 
+## Explainer figure
+
+Offer when a number (a distance, a time, a weight, a score) or how
+something works is the point of the reel, not a passing mention. The
+figure is a drawn object whose moving part shows it: a gauge whose
+needle reaches the number, a rule whose slider travels the distance, a
+cutaway of a tool. Anatomy (`tools/anatomy`, MIT licence in its
+`LICENSE`) draws it.
+
+Read `tools/anatomy/SKILL.md`: "The one idea that matters", steps 1 to 8
+and 10 of its workflow, and "Craft rules (short form)". Then read
+`tools/anatomy/examples/dial-indicator/build.mjs`, the one example that
+ships; the other examples `SKILL.md` names are not in the kit. Skip step
+9's pointer, keyboard and idle tour, the React and print parts and
+publishing: a figure in a reel moves only with time. From step 8 keep
+the card and its readout; leave out the interaction hint, and keep keys
+or a caption only at the text size below. Build at Figure size, never
+Hero or Epic. It can take up to an hour: tell the creator the wait
+first.
+
+Numbers come from the creator: their words, their caption or what the
+footage shows. When the reel has none to show, ask; never invent one.
+
+Write `reels/<reel>/work/<name>-figure/build.mjs`, one folder per
+figure. Import the kit from the absolute paths of
+`tools/anatomy/kit/iso-kit.mjs` and
+`tools/anatomy/scripts/inline-kit.mjs`, as the example does with its
+relative ones, and write `figure.html` beside the script. Never write
+into `tools/`. Everything the page uses is inside it: a picture goes in
+as a `data:` address. Text uses
+`font-family: var(--reels-font, sans-serif)`, and the render passes
+the fonts `design.md` names as for the other graphics. Inline the kit
+as `pageHtml` does: in a `<script
+type="module">`, with every `</script` in it written `<\/script`. The
+page is 1080x1920 with a see-through background and sets
+`window.renderAt` to a function of the seconds that sets every moving
+part, number and fade from that time alone: no timers, animation frames,
+CSS transitions or pointer input. The example's `live` script runs on
+animation frames, which the render refuses: write `window.renderAt` in
+its place. Run `node build.mjs` and fix what its audit reports. For step
+10's checks, when Chrome is in the home folder's Applications, set
+`CHROME_PATH` to the Chrome program inside that app.
+
+In a reel:
+
+- Every word and number is at least 40 px tall on the 1080 wide page.
+  Anatomy's small engraved labels are too small on a phone: make them
+  larger or leave them out.
+- A number that counts starts moving within its first second on screen
+  and lands on its true value at the moment it belongs to.
+- A path drawn over the footage (an arc, a line, an arrow) goes the way
+  the thing moves in the footage. Look at that moment's frames first
+  (`tools/cinematic/zoom.py`) and start the path where the thing starts.
+- The card stays clear of the top 10%, the bottom 20% and the buttons on
+  the right, and off faces.
+
+Render it, `<n>` being the seconds it stays on screen:
+
+```sh
+.tools/run python tools/effects/graphic.py --hf '<plugin root>' \
+  figure 'reels/<reel>/work/<name>-figure.mov' \
+  'page=reels/<reel>/work/<name>-figure/figure.html' duration=<n>
+```
+
+It answers as the other graphics do. A page that never sets
+`window.renderAt`, or one that loads a file from beside it, is a usage
+error (exit 2). Look at stills of the render over the footage at its
+start, while it moves and at its end, before placing it. Place and layer
+it as "Cutouts and graphics" says. Never grade it.
+
 ## Moody look
 
 Not offered. The grade stays as the grading tool makes it. When a

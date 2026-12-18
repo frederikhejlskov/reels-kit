@@ -3,7 +3,9 @@
 
   graphic.py --hf <plugin root> <kind> <out.mov|out.webm> key=value ...
 
-Kinds: title, cover-back, cover-front, label, repo-card, prompt, window.
+Kinds: title, cover-back, cover-front, label, repo-card, prompt, window,
+figure. A figure is a standalone page (an Anatomy build) whose
+window.renderAt(seconds) draws every moment from the time alone.
 .mov (ProRes 4444 with alpha) goes into Palmier Pro, .webm (VP9 with
 alpha) into a HyperFrames reel. Every graphic is 1080x1920 at 30 fps,
 see-through, with its animation in it. Keys per kind are in KINDS;
@@ -27,11 +29,13 @@ KINDS = {
     "prompt": {"text": (TEXT, None), "accent": (COLOR, "#D97757"), "cps": (NUM, 22), "max_chars": (NUM, 140)},
     "window": {"video": (FILE, None), "freeze": (NUM, None), "talk": (NUM, None),
                "after": (NUM, None), "tc_start": (NUM, 0), "sound": (TEXT, "on")},
+    "figure": {"page": (FILE, None)},
 }
 FONT = re.compile(r"[\w .-]{1,60}", re.UNICODE)
 EXTENSIONS = {"font_file": {".ttf", ".ttc", ".otf", ".woff", ".woff2"},
               "logo": {".png", ".jpg", ".jpeg", ".webp", ".svg"},
-              "video": {".mp4", ".mov", ".m4v"}}
+              "video": {".mp4", ".mov", ".m4v"},
+              "page": {".html"}}
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 NUMBER_RANGES = {key: (0, 600) for spec in (COMMON, *KINDS.values())
                  for key, (kind, _) in spec.items() if kind == NUM}
@@ -406,6 +410,19 @@ def main(argv):
         ends = 0.2 + len(v["text"]) / v["cps"]
         if ends > v["duration"] - 0.6:
             usage("The prompt needs duration=%s or more to finish typing" % fmt(ends + 0.6))
+    if kind == "figure":
+        try:
+            page = open(v["page"], encoding="utf-8").read()
+        except UnicodeDecodeError:
+            usage("The page must be UTF-8 text")
+        head = re.search(r"<head(\s[^>]*)?>", page)
+        body = head and re.compile(r"<body(\s[^>]*)?>").search(page, head.end())
+        if not (body and "</body>" in page and re.search(r"window\.renderAt\s*=", page)):
+            usage("The page needs <head>, <body> and window.renderAt = a function that draws each moment")
+        local = (re.search(r"""(?:\b(?:src|href)\s*=\s*["']|url\(\s*["']?)(?!data:|https?:|//)([\w./%-][\w ./%-]*\.[A-Za-z0-9]{2,5})(?=["')?#])""", page)
+                 or re.search(r"""(?:\b(?:src|href)\s*=\s*["']|url\(\s*["']?|@import\s+["'])(file:[^"')\s]*)""", page))
+        if local:
+            usage("The page loads %s from beside it; put everything it uses inside the page" % local.group(1))
     if kind == "window" and v["sound"] not in ("on", "off"):
         usage("sound must be on or off")
     if kind == "window" and (v["freeze"] <= 0 or v["after"] <= 0):
@@ -429,7 +446,26 @@ def main(argv):
         usage("Work folder already exists: " + work +
               "\nIt may hold the last failed render; delete it once read to retry.")
     os.makedirs(os.path.join(work, "assets"))
-    html = open(os.path.join(HERE, "graphics", kind + ".html"), encoding="utf-8").read()
+    if kind == "figure":
+        # HyperFrames seeks one paused timeline per frame; it calls renderAt.
+        d, end = fmt(v["duration"]), page.rindex("</body>")
+        html = (page[:head.end()] + '<meta name="viewport" content="width=1080, height=1920"><!--REELS_FIGURE_HEAD-->'
+                + page[head.end():body.end()]
+                + '<style>html,body{background:transparent!important}</style>'
+                + '<div id="reels-figure" data-composition-id="main" data-start="0" data-duration="%s"'
+                  ' data-width="1080" data-height="1920" style="position:relative;width:1080px;'
+                  'height:1920px;overflow:hidden">' % d
+                + page[body.end():end] + '</div>'
+                + '<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>'
+                + '<script>(function(){const tl=gsap.timeline({paused:true,'
+                  'onUpdate:()=>window.renderAt(tl.time())});tl.to({},{duration:%s});'
+                  'window.__timelines=window.__timelines||{};window.__timelines["main"]=tl;'
+                  # Seeking a fresh timeline to 0 fires no onUpdate: draw 0 once the page's modules ran.
+                  'document.addEventListener("DOMContentLoaded",()=>window.renderAt(0));})();</script>' % d
+                + page[end:])
+        nums = {}
+    else:
+        html = open(os.path.join(HERE, "graphics", kind + ".html"), encoding="utf-8").read()
     face = ""
     if v.get("font_file"):
         name = "font" + os.path.splitext(v["font_file"])[1].lower()
@@ -439,7 +475,8 @@ def main(argv):
             shutil.rmtree(work)
             print("Could not read font file: " + v["font_file"])
             return 2
-        strings["font"] = v["font"] or "Brand"
+        # A figure's family never takes the font's own name: HyperFrames swaps some (Avenir to Inter).
+        strings["font"] = "ReelsBrandFont" if kind == "figure" else (v["font"] or "Brand")
         face = '@font-face{font-family:"%s";src:url("assets/%s");}' % (strings["font"], name)
     if system_faces:
         strings["font"] = "ReelsChosenFont"
@@ -460,7 +497,11 @@ def main(argv):
         if v["font"].casefold() not in HF_FONTS:
             family = urllib.parse.quote_plus(v["font"])
             link = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=%s:wght@400;700">' % family
-            html = html.replace("</head>", link + "\n</head>")
+            html = html.replace("<!--REELS_FIGURE_HEAD-->", link + "<!--REELS_FIGURE_HEAD-->", 1) if kind == "figure" \
+                else html.replace("</head>", link + "\n</head>")
+    if kind == "figure":  # the page sets font-family: var(--reels-font), <fallback>
+        family = ':root{--reels-font:"%s";}' % strings["font"] if v["font"] or v["font_file"] else ""
+        html = html.replace("<!--REELS_FIGURE_HEAD-->", "<style>%s%s</style>" % (face, family), 1)
     html = html.replace("/*__FONTFACE__*/", face)
     if kind == "label":
         logo = "logo" + os.path.splitext(v["logo"])[1].lower()
@@ -488,7 +529,7 @@ def main(argv):
         nums["duration"] = f + t + 0.4 + a
     for key, x in nums.items():
         html = html.replace("__%s__" % key.upper(), fmt(float(x)))
-    if re.search(r"__[A-Z0-9_]+__", html):
+    if kind != "figure" and re.search(r"__[A-Z0-9_]+__", html):
         print("Template placeholder left: " + re.search(r"__[A-Z0-9_]+__", html).group(0))
         print("Its files are kept in " + work)
         sys.exit(3)
